@@ -1,0 +1,51 @@
+/* InfoLight — платформаның ортақ логикасы: ойындар тізімі, прогрессті оқу, ұпай, дәреже, куратор коды */
+(function(){
+'use strict';
+const R=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
+const GAMES=[
+ {id:'detektiv',t:'Детектив-Light',ic:'🕵️',c:'#9C8CFF',kind:'Детектив',blocks:'1–20',
+  d:'20 тергеу ісі — ҰБТ информатиканың барлық тақырыбы. Қателер папкасы, емтихан, жетістіктер, куратор.',
+  read(){const p=R('infolaktika-buro-v1');if(!p)return null;
+   const solved=Object.values(p.blocks||{}).filter(b=>b&&((b.short&&b.short.solved)||(b.full&&b.full.solved))).length;
+   const st=p.st||{},acc=st.answered?Math.round(st.correct/st.answered*100):0;
+   return {pts:p.xp||0,pct:solved/20,line:'<b>'+(p.xp||0)+'</b> XP · іс: <b>'+solved+'</b>/20',sum:{xp:p.xp||0,solved,acc},name:p.name,group:p.group}}},
+ {id:'logika',t:'Логикалық электрик',ic:'⚡',c:'#FFD48A',kind:'Сызбалар',blocks:'2',
+  d:'Вентильдерден сызба құрастырып, қаланы жарықтандыр: 40 деңгей, ГОСТ және ANSI белгілері, бес түрлі жазылу.',
+  read(){const p=R('logic-electric-v1');if(!p||!p.lv||!Object.keys(p.lv).length)return null;const st=sum(p.lv),n=Object.keys(p.lv).length;
+   return {pts:st*12,pct:n/40,line:'★ <b>'+st+'</b>/120 · тапсырма: <b>'+n+'</b>/40',sum:{stars:st,lv:n,race:(p.race||{}).best||0}}}},
+ {id:'pc',t:'ПК Шеберхана',ic:'🖥️',c:'#FFB547',kind:'3D құрастыру',blocks:'14',
+  d:'3D корпус: компьютерді жина, BIOS-тан өткіз, жөнде. Компьютер құрылғылары мен жад түрлері.',
+  read(){const p=R('pc-sheberkhana-v1');if(!p)return null;const st=sum(p.stars),rp=Object.keys(p.rep||{}).length,ord=Object.keys(p.stars||{}).length;
+   return {pts:(st+rp)*15,pct:Math.min(1,(ord+rp)/24),line:'★ <b>'+st+'</b> · жөндеу: <b>'+rp+'</b>/10',sum:{stars:st,orders:ord,rep:rp}}}},
+ {id:'atelier',t:'Сайт Ательесі',ic:'🧵',c:'#5FE3BF',kind:'Верстка',blocks:'10–11',
+  d:'HTML және CSS: 36 тапсырыс, 25 баг, үш режим, ҰБТ емтиханы, портфолио.',
+  read(){const p=R('atelier-v1');if(!p)return null;const lv=Object.keys(p.lv||{}).length;
+   return {pts:p.xp||0,pct:lv/36,line:'<b>'+(p.xp||0)+'</b> XP · тапсырыс: <b>'+lv+'</b>/36',sum:{xp:p.xp||0,lv,bug:Object.keys(p.bug||{}).length,qz:(p.qz||{}).best||0,ex:(p.ex||{}).best||0},name:p.name,group:p.group}}},
+ {id:'algoritm',t:'Алгоритм керуені',ic:'🐫',c:'#7FD4FF',kind:'Сюжет',blocks:'3–8',
+  d:'Ұлы Жібек жолымен керуен: алгоритмдер мен Python бойынша сюжетті ойын.',
+  read(){const p=R('algoritm-keruen-v1');if(!p)return null;const w=p.wins||0;
+   return {pts:w*25,pct:Math.min(1,w/3),line:'Түркістанға жетті: <b>'+w+'</b> рет',sum:{wins:w,plays:p.plays||0},name:p.name}}},
+ {id:'dalarun',t:'Дала Run',ic:'🏃',c:'#F7A8C4',kind:'3D раннер',blocks:'10–12',
+  d:'3D раннер: дұрыс жауап тұрған жолаққа ауыс. HTML, CSS және JavaScript сұрақтары.',
+  read(){const b=+localStorage.getItem('dala-run-best-v1')||0;if(!b)return null;
+   return {pts:Math.round(b/10),pct:Math.min(1,b/1500),line:'үздік нәтиже: <b>'+b+'</b>',sum:{best:b}}}}
+];
+const RANKS=[[0,'Бастаушы'],[150,'Ізденуші'],[400,'Білгір'],[800,'Шебер'],[1500,'Информатик'],[2500,'ҰБТ чемпионы']];
+function profile(){const p=R('infolight-v1')||{};p.visits=p.visits||{};return p}
+function saveProfile(p){try{localStorage.setItem('infolight-v1',JSON.stringify(p))}catch(e){}}
+function readAll(){
+  const out={},p=profile();let pts=0;
+  GAMES.forEach(g=>{const s=g.read();out[g.id]=s;if(s){pts+=s.pts;if(!p.name&&s.name){p.name=s.name;if(s.group)p.group=s.group}}});
+  let ri=0;RANKS.forEach((r,i)=>{if(pts>=r[0])ri=i});
+  return {games:out,pts,ri,rank:RANKS[ri][1],next:RANKS[ri+1]||null,prev:RANKS[ri][0],profile:p};
+}
+function b64(s){return btoa(unescape(encodeURIComponent(s)))}
+function code(){
+  const a=readAll(),gs={};GAMES.forEach(g=>{if(a.games[g.id])gs[g.id]=a.games[g.id].sum});
+  const d=new Date();
+  return 'IL1.'+b64(JSON.stringify({n:a.profile.name||'',g:a.profile.group||'',pts:a.pts,r:a.rank,gs,d:d.toISOString().slice(0,10)}));
+}
+function parse(c){c=c.trim();if(!c.startsWith('IL1.'))throw new Error('format');return JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))}
+window.IL={GAMES,RANKS,readAll,profile,saveProfile,code,parse};
+})();
