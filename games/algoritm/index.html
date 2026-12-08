@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Алгоритм керуені</title><script src="../../assets/il-bar.js" data-game="algoritm" data-pos="bl"></script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column "journey" — map between cities, a stage for each city's own mechanic. Turquoise of Türkistan tiles + lapis ink + caravan gold. */
+:root{
+  --bg:#EDF4F2; --surface:#FFFFFF; --surface2:#E1ECE9; --ink:#13213B; --muted:#55627A; --line:#C6D6D2;
+  --turq:#0B7F7B; --on-turq:#FFFFFF; --lapis:#2A4BA0; --gold:#A86E12; --on-gold:#FFFFFF;
+  --sand:#F1E4C4; --sand-ink:#3B2E12; --red:#B3372B; --green:#1E7A49;
+  --code-bg:#101C33; --code-ink:#E6EDF7; --c-k:#7FD6D0; --c-s:#F2C46B; --c-n:#F59E7E; --c-c:#7F8DA8; --c-b:#A8BDFF;
+  --display:'Rubik','Arial Black',system-ui,sans-serif;
+  --body:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'Courier New',monospace;
+  --shadow:0 1px 0 rgba(19,33,59,.10),0 12px 28px -14px rgba(19,33,59,.35);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1526; --surface:#13213A; --surface2:#1B2C4A; --ink:#E8EEF8; --muted:#9AA8C2; --line:#2A3D60;
+    --turq:#3CC6BF; --on-turq:#05201E; --lapis:#9DB2FF; --gold:#E9B04C; --on-gold:#1C1404;
+    --sand:#2E2816; --sand-ink:#F1E4C4; --red:#F07462; --green:#55C88A;
+    --code-bg:#070F1E; --shadow:0 1px 0 rgba(0,0,0,.4),0 12px 28px -14px rgba(0,0,0,.7); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1526; --surface:#13213A; --surface2:#1B2C4A; --ink:#E8EEF8; --muted:#9AA8C2; --line:#2A3D60;
+  --turq:#3CC6BF; --on-turq:#05201E; --lapis:#9DB2FF; --gold:#E9B04C; --on-gold:#1C1404;
+  --sand:#2E2816; --sand-ink:#F1E4C4; --red:#F07462; --green:#55C88A;
+  --code-bg:#070F1E; --shadow:0 1px 0 rgba(0,0,0,.4),0 12px 28px -14px rgba(0,0,0,.7); color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+.bgpat{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.08;color:var(--turq);z-index:0}
+.app{position:relative;z-index:1;max-width:780px;margin:0 auto;padding-block:14px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.screen{display:none}
+.screen.on{display:block;animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+:focus-visible{outline:3px solid var(--turq);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+.muted{color:var(--muted)}
+.disp{font-family:var(--display)}
+.stack-v{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row.c{justify-content:center}
+
+/* buttons */
+.btn{font:600 16px/1.2 var(--body);padding:12px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--turq);border-color:var(--turq);color:var(--on-turq);box-shadow:0 3px 0 color-mix(in srgb,var(--turq) 60%,#000)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--on-gold);box-shadow:0 3px 0 color-mix(in srgb,var(--gold) 60%,#000)}
+.btn.big{font-size:18px;padding:15px 24px}
+.btn.sm{font-size:14px;padding:8px 12px;border-radius:10px}
+
+/* start */
+.hero{padding-block:22px 6px;display:grid;gap:16px}
+.eyebrow{font:600 13px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--turq)}
+.title{font-family:var(--display);font-weight:900;font-size:clamp(40px,10.5vw,74px);line-height:.92;letter-spacing:-.02em;text-wrap:balance}
+.title span{color:var(--gold)}
+.lead{font-size:18px;max-width:46ch;color:var(--muted)}
+.dune{width:100%;height:auto;display:block;border-radius:18px;background:var(--surface2)}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.field{display:grid;gap:6px;font-weight:600;font-size:14px;max-width:360px}
+.field input{font:500 18px var(--body);padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.modes{grid-template-columns:1fr}}
+.mode{font:inherit;color:var(--ink);text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;display:grid;gap:3px}
+.mode b{font-family:var(--display);font-size:16px}
+.mode span{font-size:14px;color:var(--muted)}
+.mode[aria-pressed="true"]{border-color:var(--turq);box-shadow:0 0 0 3px color-mix(in srgb,var(--turq) 28%,transparent)}
+.cities{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:560px){.cities{grid-template-columns:repeat(2,1fr)}}
+.cty{display:flex;gap:8px;align-items:center;padding:10px;border-radius:12px;background:var(--surface2);font-size:14px;line-height:1.25}
+.cty i{font-style:normal;font-size:22px}
+.cty small{display:block;color:var(--muted)}
+
+/* hud */
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.hud .sp{flex:1;min-width:0;font-family:var(--display);font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.pill.low{border-color:var(--red);color:var(--red)}
+.dots{display:flex;gap:5px;margin:0 0 14px}
+.dots i{flex:1;height:6px;border-radius:999px;background:var(--surface2)}
+.dots i.ok{background:var(--green)}
+.dots i.bad{background:var(--red)}
+.dots i.cur{background:var(--gold)}
+
+/* map */
+.mapwrap{position:relative}
+.mapsvg{width:100%;height:auto;display:block;border-radius:18px;background:var(--sand);border:1.5px solid var(--line)}
+.stops{display:grid;gap:8px}
+.stop{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line)}
+.stop .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--surface2);flex:none}
+.stop.done .n{background:var(--green);color:#fff}
+.stop.cur{border-color:var(--gold)}
+.stop.cur .n{background:var(--gold);color:var(--on-gold)}
+.stop .t{flex:1;min-width:0}
+.stop .t small{display:block;color:var(--muted);font-size:13px}
+.stars{color:var(--gold);letter-spacing:2px;font-size:15px}
+
+/* stage */
+.npc{display:flex;gap:14px;align-items:flex-start}
+.npc .face{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:var(--sand);border:3px double var(--gold)}
+.say{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;flex:1;min-width:0}
+.say b{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.how{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--turq) 12%,var(--surface));border:1.5px dashed color-mix(in srgb,var(--turq) 50%,var(--line));font-size:15px}
+.place{font-family:var(--display);font-weight:800;font-size:clamp(26px,6vw,36px);line-height:1.05;text-wrap:balance}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--surface2);font-size:13px;font-weight:600;color:var(--muted)}
+.q{font-weight:600;font-size:18px;line-height:1.4;text-wrap:pretty}
+.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:14px 16px;font:400 14.5px/1.6 var(--mono);overflow-x:auto;white-space:pre;tab-size:4}
+.code .k{color:var(--c-k);font-weight:600}.code .s{color:var(--c-s)}.code .n{color:var(--c-n)}.code .c{color:var(--c-c);font-style:italic}.code .b{color:var(--c-b)}
+.opts{display:grid;gap:10px}
+@media (min-width:620px){.opts{grid-template-columns:1fr 1fr}}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:500 16px/1.35 var(--body);cursor:pointer;min-height:54px;min-width:0}
+.opt code{font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.opt:hover:not(:disabled){border-color:var(--turq)}
+.opt:disabled{cursor:default}
+.opt .L{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface2);font-weight:700;font-size:14px}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 16%,var(--surface))}
+.opt.ok .L{background:var(--green);color:#fff}
+.opt.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--surface))}
+.opt.no .L{background:var(--red);color:#fff}
+.opt.gone{opacity:.25}
+.fb{display:none;padding:16px 18px;border-radius:16px;border:1.5px solid var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
+.fb.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--surface))}
+.fb.on{display:grid;gap:8px;animation:rise .25s ease}
+.fb h3{font-family:var(--display);font-size:21px}
+.fb .ans{font-weight:700}
+.fb .ans code{font-family:var(--mono)}
+.hintrow{display:flex;justify-content:flex-end}
+
+/* blanks */
+.code .blank{font:600 14px var(--mono);min-width:64px;padding:1px 8px;margin:0 2px;border-radius:6px;border:1.5px dashed var(--c-s);background:rgba(242,196,107,.12);color:var(--c-s);cursor:pointer;vertical-align:baseline}
+.code .blank.filled{border-style:solid;color:#fff;background:rgba(127,214,208,.2);border-color:var(--c-k)}
+.code .blank.good{border-color:#55C88A;background:rgba(85,200,138,.25)}
+.code .blank.badb{border-color:#F07462;background:rgba(240,116,98,.25)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 15px var(--mono);padding:9px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.chip:disabled{opacity:.3;cursor:default;box-shadow:none}
+
+/* string tape */
+.tapewrap{overflow-x:auto;padding:4px 2px 8px}
+.tape{display:inline-grid;grid-auto-flow:column;gap:4px}
+.cell{display:grid;grid-template-rows:auto auto auto;justify-items:center;gap:2px;cursor:pointer;background:none;border:0;padding:0;color:var(--ink);font:inherit}
+.cell .ix{font:500 12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.cell .ch{width:42px;height:50px;display:grid;place-items:center;border-radius:10px;background:var(--sand);color:var(--sand-ink);font:700 22px var(--mono);border:2px solid transparent;transition:transform .1s}
+.cell.sel .ch{background:var(--turq);color:var(--on-turq);transform:translateY(-3px)}
+.cell.good .ch{background:var(--green);color:#fff}
+.cell.miss .ch{border-color:var(--red)}
+.slicebig{font:700 22px var(--mono);color:var(--turq)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+
+/* scroll (file) */
+.scroll{position:relative;background:var(--sand);color:var(--sand-ink);border-radius:6px 6px 14px 14px;padding:16px 18px 14px;font:500 15px/1.6 var(--mono);white-space:pre-wrap;border-top:6px solid color-mix(in srgb,var(--gold) 70%,var(--sand));box-shadow:inset 0 -10px 18px -14px rgba(0,0,0,.35)}
+.scroll .lbl{position:absolute;top:-14px;left:12px;font:700 12px var(--body);letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--on-gold);padding:2px 8px;border-radius:999px}
+.scroll.burn{animation:burn 1.1s ease}
+@keyframes burn{0%{filter:none}40%{filter:sepia(1) saturate(4) hue-rotate(-20deg) brightness(.8)}100%{filter:none}}
+.scrolls{display:grid;gap:18px;grid-template-columns:1fr 1fr;margin-top:8px}
+@media (max-width:520px){.scrolls{grid-template-columns:1fr}}
+
+/* horses */
+.race{display:flex;gap:8px;justify-content:center;flex-wrap:nowrap;padding:8px 0;overflow-x:auto}
+.horse{flex:none;width:62px;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:14px;background:var(--surface);border:2px solid var(--line);cursor:default;font:inherit;color:var(--ink);transition:transform .25s}
+.horse .em{font-size:30px;line-height:1}
+.horse .num{font:800 20px var(--display);font-variant-numeric:tabular-nums}
+.horse .pos{font:500 11px var(--mono);color:var(--muted)}
+.horse.cmp{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface));transform:translateY(-4px)}
+.horse.done{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--surface))}
+.horse.pickable{cursor:pointer}
+.horse.pickable:hover{border-color:var(--turq)}
+.horse.wrongpick{border-color:var(--red)}
+.track{height:8px;border-radius:999px;background:repeating-linear-gradient(90deg,var(--sand) 0 14px,transparent 14px 22px)}
+
+/* recursion stack */
+.shan{display:grid;gap:6px}
+.lvl{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);animation:drop .35s ease both}
+@keyframes drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.lvl .ring{flex:none;width:26px;height:26px;border-radius:50%;border:3px double var(--gold)}
+.lvl .call{font:600 15px var(--mono);flex:1;min-width:0;overflow-wrap:anywhere}
+.lvl .ret{font:700 15px var(--mono);color:var(--turq);white-space:nowrap}
+.lvl .how{display:block;font:400 12.5px var(--mono);color:var(--muted)}
+.lvl.ask{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
+.lvl.wrong .ret{color:var(--red)}
+.numopts{display:flex;flex-wrap:wrap;gap:8px}
+
+/* graph */
+.gbox{border-radius:16px;background:var(--sand);border:1.5px solid var(--line);overflow:hidden}
+.gbox svg{width:100%;height:auto;display:block}
+.gnode{cursor:pointer}
+.gnode circle{fill:var(--surface);stroke:var(--ink);stroke-width:2.5}
+.gnode text{fill:var(--sand-ink);font:600 13px var(--body);pointer-events:none}
+.gnode .lt{fill:var(--ink);font:800 15px var(--display)}
+.gnode.inpath circle{fill:var(--turq);stroke:var(--turq)}
+.gnode.inpath .lt{fill:var(--on-turq)}
+.gnode.last circle{stroke:var(--gold);stroke-width:5}
+.gnode.target circle{stroke:var(--red);stroke-width:4;stroke-dasharray:4 3}
+.gedge{stroke:color-mix(in srgb,var(--sand-ink) 45%,transparent);stroke-width:3;stroke-linecap:round}
+.gedge.used{stroke:var(--turq);stroke-width:6}
+.gedge.best{stroke:var(--gold);stroke-width:6}
+.gedge.closed{stroke:var(--red);stroke-dasharray:6 6}
+.wl rect{fill:var(--surface);stroke:var(--line)}
+.wl text{fill:var(--ink);font:700 13px var(--mono)}
+.routebar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+.order{display:flex;gap:6px;flex-wrap:wrap}
+.order span{font:700 15px var(--mono);padding:4px 10px;border-radius:8px;background:var(--turq);color:var(--on-turq)}
+
+/* summary + end */
+.big-emoji{font-size:64px;line-height:1}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.statgrid div{display:grid;justify-items:center;padding:12px 6px;border-radius:14px;background:var(--surface2);text-align:center}
+.statgrid b{font:800 22px var(--display);font-variant-numeric:tabular-nums}
+.statgrid span{font-size:13px;color:var(--muted)}
+.cert{position:relative;padding:26px 20px;border-radius:20px;background:var(--sand);color:var(--sand-ink);border:2px solid var(--gold);text-align:center;display:grid;gap:10px}
+.cert::before{content:"";position:absolute;inset:8px;border:1.5px dashed color-mix(in srgb,var(--gold) 70%,transparent);border-radius:14px;pointer-events:none}
+.cert .kind{font:800 14px var(--display);letter-spacing:.2em}
+.cert .nm{font:900 clamp(30px,8vw,46px)/1.05 var(--display)}
+.cert .rank{display:inline-block;justify-self:center;padding:6px 14px;border-radius:10px;border:2px solid var(--sand-ink);font:800 16px var(--display);transform:rotate(-2deg)}
+.cert ul{list-style:none;padding:0;margin:0;display:grid;gap:4px;text-align:left;max-width:420px;justify-self:center;width:100%}
+.cert li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed color-mix(in srgb,var(--sand-ink) 30%,transparent);padding:4px 0}
+.notes{display:grid;gap:8px}
+.note{padding:12px 14px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line);display:grid;gap:4px}
+.note small{color:var(--muted);font-weight:600}
+.note .a{color:var(--green);font-weight:700}
+details summary{cursor:pointer;font-weight:700}
+
+/* modal, toast, flash */
+.modal{position:fixed;inset:0;background:rgba(7,12,24,.55);display:none;align-items:flex-end;justify-content:center;z-index:30;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.modal.on{display:flex}
+@media (min-width:620px){.modal{align-items:center}}
+.sheet{width:100%;max-width:560px;max-height:85vh;overflow:auto;background:var(--surface);color:var(--ink);border-radius:20px;padding:20px;display:grid;gap:12px;animation:rise .25s ease}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translate(-50%,-160%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:15px;z-index:40;transition:transform .3s ease;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:35}
+.flash.on{animation:flash .5s}
+@keyframes flash{0%{box-shadow:inset 0 0 90px 20px color-mix(in srgb,var(--red) 65%,transparent)}100%{box-shadow:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<svg class="bgpat" aria-hidden="true"><defs><pattern id="oyu" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M28 6 L34 22 L50 28 L34 34 L28 50 L22 34 L6 28 L22 22 Z"/><circle cx="28" cy="28" r="5"/><path d="M0 0 L6 6 M56 0 L50 6 M0 56 L6 50 M56 56 L50 50"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#oyu)"/></svg>
+
+<main class="app">
+  <!-- БАСТАУ -->
+  <section id="s-start" class="screen on">
+    <div class="hero">
+      <p class="eyebrow">Информатика · ҰБТ-ға дайындық</p>
+      <h1 class="title">Алгоритм <span>керуені</span></h1>
+      <p class="lead">Керуенбасы болып, Жібек жолымен Түркістанға жет. Әр қалада алгоритмдердің жаңа сынағы күтіп тұр, ал әр қате судың бір месін алады.</p>
+      <svg class="dune" viewBox="0 0 600 150" aria-hidden="true">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--surface2)"/><stop offset="1" stop-color="var(--sand)"/></linearGradient></defs>
+        <rect width="600" height="150" fill="url(#sky)"/>
+        <circle cx="500" cy="48" r="22" fill="var(--gold)" opacity=".85"/>
+        <path d="M0 112 C90 84 170 92 250 108 S420 80 600 100 V150 H0Z" fill="var(--gold)" opacity=".35"/>
+        <path d="M0 128 C120 104 220 120 330 126 S500 112 600 122 V150 H0Z" fill="var(--gold)" opacity=".55"/>
+        <text x="120" y="112" font-size="34">🐫</text><text x="168" y="114" font-size="30">🐫</text><text x="210" y="116" font-size="26">🐪</text>
+      </svg>
+    </div>
+    <div class="card stack-v" style="margin-top:6px">
+      <label class="field"><span>Керуенбасының есімі</span><input id="nameIn" maxlength="24" autocomplete="off" placeholder="Мысалы, Нұрсұлтан"></label>
+      <div class="modes" role="group" aria-label="Сапар түрі">
+        <button class="mode" data-mode="short"><b>⚡ Қысқа сапар</b><span>Кездейсоқ 3 қала, шамамен 20 тапсырма</span></button>
+        <button class="mode" data-mode="full"><b>🐫 Үлкен керуен</b><span>6 қаланың бәрі, 60-қа жуық тапсырма</span></button>
+      </div>
+      <div class="row"><button class="btn pri big" id="goBtn">Керуенді жолға шығару</button><button class="btn" id="rulesBtn">Ойын ережесі</button></div>
+      <p class="muted" id="bestTxt" style="font-size:14px"></p>
+    </div>
+    <h2 class="disp" style="font-size:18px;margin:22px 0 10px">Жолдағы қалалар</h2>
+    <div class="cities" id="cityList"></div>
+  </section>
+
+  <!-- КАРТА -->
+  <section id="s-map" class="screen">
+    <div class="hud" id="mapHud"></div>
+    <div class="stack-v">
+      <div class="mapwrap"><svg class="mapsvg" id="mapSvg" viewBox="0 0 520 290" role="img" aria-label="Керуен картасы"></svg></div>
+      <div class="stops" id="stops"></div>
+      <div class="row c"><button class="btn pri big" id="nextStop">Жолды жалғастыру</button><button class="btn" id="notesBtn">📖 Қателер дәптері</button></div>
+    </div>
+  </section>
+
+  <!-- САХНА: қала / оқиға -->
+  <section id="s-stage" class="screen">
+    <div class="hud" id="stageHud"></div>
+    <div class="dots" id="dots"></div>
+    <div id="area" class="stack-v"></div>
+    <div id="fb" class="fb" aria-live="polite" style="margin-top:14px"></div>
+  </section>
+
+  <!-- ҚАЛА ҚОРЫТЫНДЫСЫ -->
+  <section id="s-sum" class="screen"><div id="sumBox" class="stack-v"></div></section>
+
+  <!-- СОҢЫ -->
+  <section id="s-end" class="screen"><div id="endBox" class="stack-v"></div></section>
+</main>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="flash" id="flash"></div>
+
+<script>
+/* ============ КӨМЕКШІЛЕР ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function range(a,b,st=1){ const r=[]; for(let i=a;i<b;i+=st) r.push(i); return r; }
+const fmtL = a => '[' + a.join(', ') + ']';
+const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const KW = new Set(['def','return','if','elif','else','for','in','while','with','as','not','and','or','True','False','None','lambda','import','from','break','continue','pass','is']);
+const BI = new Set(['print','len','range','open','int','str','sorted','list','type','sum','max','min','float','bool','deque','dict']);
+function hl(code){
+  let out = '';
+  const re = /(#[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|(\d+(?:\.\d+)?)|([\p{L}_][\p{L}\p{N}_]*)|([\s\S])/gu;
+  let m;
+  while((m = re.exec(code))){
+    if(m[1]) out += '<span class="c">'+esc(m[1])+'</span>';
+    else if(m[2]) out += '<span class="s">'+esc(m[2])+'</span>';
+    else if(m[3]) out += '<span class="n">'+m[3]+'</span>';
+    else if(m[4]) out += KW.has(m[4]) ? '<span class="k">'+m[4]+'</span>' : BI.has(m[4]) ? '<span class="b">'+m[4]+'</span>' : esc(m[4]);
+    else out += esc(m[5]);
+  }
+  return out;
+}
+const codeHTML = c => '<pre class="code"><code>'+hl(c)+'</code></pre>';
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2400); }
+function flash(){ const f=$('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); if(navigator.vibrate){ try{navigator.vibrate(90);}catch(e){} } }
+function show(id){ $$('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); window.scrollTo(0,0); }
+let modalCb=null;
+function modal(html,cb){ $('#sheet').innerHTML=html; $('#modal').classList.add('on'); modalCb=cb||null; const b=$('#sheet').querySelector('button'); if(b) b.focus({preventScroll:true}); }
+function closeModal(){ $('#modal').classList.remove('on'); const c=modalCb; modalCb=null; if(c) c(); }
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+document.addEventListener('click', e=>{ if(e.target && e.target.id==='mOk') closeModal(); });
+
+/* ============ СҰРАҚ ҚОРЛАРЫ (ҰБТ тақырыптары бойынша) ============ */
+const FUNC_MCQ = [
+ {q:'Бағдарлама не шығарады?', code:'def f(x):\n    return x * 2 + 1\n\nprint(f(3))', a:['7','8','6','Қате шығады'], e:'f(3) = 3 * 2 + 1 = 7. return нәтижені шақырылған жерге қайтарады.'},
+ {q:'Бағдарлама не шығарады?', code:'def g(a, b=2):\n    return a ** b\n\nprint(g(3))', a:['9','6','3','Қате: b берілмеген'], e:'b параметрінің әдепкі мәні 2. g(3) = 3 ** 2 = 9.'},
+ {q:'Бағдарлама екінші жолда не шығарады?', code:'def f():\n    print("Сәлем")\n\nx = f()\nprint(x)', a:['None','Сәлем','0','Ештеңе шықпайды'], e:'f() ішінде return жоқ, сондықтан ол None қайтарады. Алдымен «Сәлем», содан кейін None шығады.'},
+ {q:'Бағдарлама не шығарады?', code:'def add(a, b):\n    return a + b\n\nprint(add("2", "3"))', a:['23','5','2+3','Қате шығады'], e:'"2" және "3" — жолдар. Жолдарды + біріктіреді: "23".'},
+ {q:'Бағдарлама не шығарады?', code:'x = 5\n\ndef f():\n    x = 10\n    return x\n\nf()\nprint(x)', a:['5','10','None','Қате шығады'], e:'Функция ішіндегі x — жергілікті айнымалы. Ол сыртқы x-ке әсер етпейді, сондықтан 5 шығады.'},
+ {q:'Бағдарлама не шығарады?', code:'def f(a, *args):\n    return len(args)\n\nprint(f(1, 2, 3))', a:['2','3','1','6'], e:'a = 1, ал қалған аргументтер args кортежіне жиналады: (2, 3). Оның ұзындығы 2.'},
+ {q:'Бағдарлама не шығарады?', code:'sq = lambda x: x * x\nprint(sq(5))', a:['25','10','5','Қате шығады'], e:'lambda — бір жолдық анонимді функция. sq(5) = 5 * 5 = 25.'},
+ {q:'Бағдарлама не шығарады?', code:'def f(lst):\n    lst.append(4)\n\na = [1, 2, 3]\nf(a)\nprint(a)', a:['[1, 2, 3, 4]','[1, 2, 3]','[4]','None'], e:'Тізім функцияға сілтеме ретінде беріледі. append бастапқы тізімнің өзін өзгертеді.'},
+ {q:'Python-да функция қай кілт сөзбен жарияланады?', a:['def','function','func','define'], e:'Функция def кілт сөзімен басталады: def аты(параметрлер):'},
+ {q:'Бағдарлама не шығарады?', code:'def h(n):\n    if n > 0:\n        return "оң"\n    return "оң емес"\n\nprint(h(0))', a:['оң емес','оң','None','0'], e:'0 > 0 жалған, сондықтан шарттан кейінгі return орындалады: «оң емес».'},
+ {q:'Бағдарлама не шығарады?', code:'def f(a, b):\n    return a // b, a % b\n\nq, r = f(17, 5)\nprint(q, r)', a:['3 2','2 3','3.4 2','(3, 2)'], e:'Функция екі мән қайтарады. 17 // 5 = 3 (бүтін бөлік), 17 % 5 = 2 (қалдық).'}
+];
+const FUNC_BLANK = [
+ {title:'Екі санның үлкенін қайтаратын функцияны жина', code:'___ mx(a, b):\n    if a > b:\n        ___ a\n    return ___', ans:['def','return','b'], extra:['print','a','lambda'], e:'def функцияны жариялайды, return мәнді қайтарады. a > b болмаса, b қайтарылады.'},
+ {title:'Тізімнің қосындысын есептейтін функцияны жина', code:'def total(nums):\n    s = ___\n    for x in nums:\n        s ___ x\n    return s', ans:['0','+='], extra:['1','=','-=','None'], e:'Қосындыны 0-ден бастаймыз, әр элементті s += x арқылы қосамыз.'},
+ {title:'Функцияны дұрыс шақыр', code:'def greet(name):\n    return "Сәлем, " + name\n\nprint(___(___))', ans:['greet','"Айгерім"'], extra:['name','def','print'], e:'Функция атымен шақырылады, жақшада аргумент беріледі: greet("Айгерім") → Сәлем, Айгерім.'},
+ {title:'Санның жұп екенін тексеретін функцияны жина', code:'def is_even(n):\n    return n ___ 2 ___ 0', ans:['%','=='], extra:['//','=','!=','/'], e:'n % 2 — бөлгендегі қалдық. Жұп санда қалдық 0, ал теңдік == арқылы тексеріледі.'},
+ {title:'Әдепкі параметрі бар дәреже функциясын жина', code:'def power(a, b___2):\n    return a ___ b', ans:['=','**'], extra:['==','*','^','//'], e:'Әдепкі мән = арқылы беріледі (b=2). Дәрежеге шығару — ** операторы.'}
+];
+const STR_MCQ = [
+ {q:'Бағдарлама не шығарады?', code:"s = 'python'\nprint(s.upper())", a:['PYTHON','Python','python','pYTHON'], e:'upper() барлық әріпті бас әріпке айналдырады.'},
+ {q:'Бағдарлама не шығарады?', code:"print(len('Сәлем әлем'))", a:['10','9','2','11'], e:'len() символдарды санайды, бос орын да символ: 5 + 1 + 4 = 10.'},
+ {q:'Бағдарлама не шығарады?', code:"s = 'ab'\nprint(s * 3)", a:['ababab','ab3','6','Қате шығады'], e:'Жолды санға көбейту оны қайталайды.'},
+ {q:'Бағдарлама не шығарады?', code:"s = 'керуен'\nprint(s[::-1])", a:['неурек','керуен','неуерк','кереун'], e:'[::-1] қадамы −1, жолды соңынан басына қарай оқиды.'},
+ {q:'Бағдарлама не шығарады?', code:"print('-'.join(['а', 'б', 'в']))", a:['а-б-в','-а-б-в-','абв','а б в'], e:'join() тізім элементтерін көрсетілген бөлгішпен біріктіреді.'},
+ {q:'Бағдарлама не шығарады?', code:"print('Отырар,Сауран,Тараз'.split(','))", a:["['Отырар', 'Сауран', 'Тараз']",'Отырар Сауран Тараз',"('Отырар', 'Сауран', 'Тараз')",'3'], e:'split() жолды бөлгіш бойынша бөліп, тізім қайтарады.'},
+ {q:'Бұл код орындалғанда не болады?', code:"s = 'hello'\ns[0] = 'H'", a:['Қате (TypeError): жолды өзгертуге болмайды','s мәні "Hello" болады','s мәні "H" болады','Ештеңе өзгермейді, қате жоқ'], e:'Жол өзгермейтін (immutable) тип. Жаңа жол жасау керек: s = "H" + s[1:].'},
+ {q:'Бағдарлама не шығарады?', code:"print('Түркістан'.count('т'))", a:['1','2','0','9'], e:'count() регистрді ескереді: бас «Т» саналмайды, кіші «т» — 1 рет.'},
+ {q:'Бағдарлама не шығарады?', code:"print('абв' in 'xабвx')", a:['True','False','1','Қате шығады'], e:'in операторы ішкі жолдың бар-жоғын тексереді.'},
+ {q:'Бағдарлама не шығарады?', code:"s = '12'\nprint(int(s) + 3)", a:['15','123','12 3','Қате шығады'], e:'int() жолды санға айналдырады: 12 + 3 = 15.'},
+ {q:'Бағдарлама не шығарады?', code:"print('керуен'.find('р'))", a:['2','3','1','-1'], e:'find() бірінші кездескен индексті қайтарады. Индекс 0-ден басталады: к(0) е(1) р(2).'},
+ {q:'Бағдарлама не шығарады?', code:"s = 'Жібек жолы'\nprint(s.replace('жолы', 'керуені'))", a:['Жібек керуені','Жібек жолы','керуені','Жібек жолыкеруені'], e:'replace(ескі, жаңа) ішкі жолды алмастырып, жаңа жол қайтарады.'}
+];
+const FILE_MCQ = [
+ {q:'Мұрағатшы бар жазбаларды өшірмей, файлдың соңына жаңа қаланы қосқысы келеді. ? орнына қай режим керек?', code:"with open('qalalar.txt', '?') as f:\n    f.write('\\nТараз')", a:["'a'","'w'","'r'","'x'"], scroll:{before:'Отырар\nСауран', after:'Отырар\nСауран\nТараз'}, e:"'a' (append) режимі жазбаны файлдың соңына қосады, бар мазмұн сақталады."},
+ {q:'Код орындалғаннан кейін файлда не қалады?', code:"f = open('shezhire.txt', 'w')\nf.write('Жаңа')\nf.close()", a:['Жаңа','Ескі шежіреЖаңа','Ескі шежіре','Файл бос қалады'], scroll:{before:'Ескі шежіре', after:'Жаңа', burn:true}, e:"'w' режимі файлды тазалап, басынан жазады. Ескі мазмұн өшеді."},
+ {q:'joq.txt файлы жоқ болса, не болады?', code:"f = open('joq.txt', 'r')", a:['FileNotFoundError қатесі шығады','Жаңа бос файл жасалады','None қайтарылады','Файл жасалып, оқылады'], e:"'r' режимі тек бар файлды ашады. Файл болмаса — FileNotFoundError."},
+ {q:'Бағдарлама не шығарады?', code:"with open('d.txt') as f:\n    print(f.readlines())", a:["['а\\n', 'б\\n', 'в']","'а\\nб\\nв'","['а', 'б', 'в']",'3'], scroll:{before:'а\nб\nв'}, e:'readlines() жолдар тізімін қайтарады, әр жолдың соңындағы \\n сақталады.'},
+ {q:'with open(...) as f: құрылымының басты артықшылығы неде?', a:['Блок аяқталғанда файл автоматты түрде жабылады','Файл тезірек оқылады','Файлды өшіруге болмайды','Тек оқу режимінде жұмыс істейді'], e:'with блогынан шыққанда файл өздігінен жабылады, тіпті қате шықса да.'},
+ {q:'Бағдарлама не шығарады?', code:"with open('d.txt') as f:\n    t = f.read()\nprint(type(t))", a:["<class 'str'>","<class 'list'>","<class 'file'>","<class 'bytes'>"], scroll:{before:'Сауран\nСайрам'}, e:'read() бүкіл мазмұнды бір жол (str) ретінде қайтарады.'},
+ {q:'Бағдарлама не шығарады?', code:"total = 0\nwith open('sandar.txt') as f:\n    for line in f:\n        total += int(line)\nprint(total)", a:['15','573','3','Қате шығады'], scroll:{before:'5\n7\n3'}, e:'Файлды жол-жолмен аралаймыз, int() әр жолды санға айналдырады: 5 + 7 + 3 = 15.'},
+ {q:'Бағдарлама не шығарады?', code:"with open('d.txt') as f:\n    print(len(f.readlines()))", a:['4','1','27','3'], scroll:{before:'Отырар\nСауран\nСығанақ\nСайрам'}, e:'Файлда 4 жол бар, readlines() 4 элементті тізім береді.'},
+ {q:'Файл бар болса қате шығаратын, жоқ болса жаңа файл жасайтын режим қайсы?', a:["'x'","'w'","'a'","'r'"], e:"'x' режимі тек жаңа файл жасайды; файл бар болса — FileExistsError."},
+ {q:'Код орындалғанда не болады?', code:"with open('d.txt', 'w') as f:\n    f.write(2026)", a:['Қате (TypeError): write() тек жол қабылдайды','Файлға 2026 жазылады','Файлға "2026" екі рет жазылады','Файл бос қалады, қате жоқ'], e:'write() тек str қабылдайды. Дұрысы: f.write(str(2026)).'},
+ {q:'Бағдарлама не шығарады?', code:"with open('d.txt') as f:\n    print(f.readline())", a:['Бірінші жол','Екінші жол',"['Бірінші жол', 'Екінші жол']",'Бірінші жол Екінші жол'], scroll:{before:'Бірінші жол\nЕкінші жол'}, e:'readline() бір ғана жолды — ағымдағы жолды оқиды.'},
+ {q:'Код орындалғаннан кейін файлда не болады?', code:"with open('d.txt', 'a') as f:\n    f.write('Х')\nwith open('d.txt', 'a') as f:\n    f.write('Х')", a:['ЖХХ','ХХ','ЖХ','Х'], scroll:{before:'Ж', after:'ЖХХ'}, e:"'a' режимі әр ашылған сайын соңына қосады: Ж + Х + Х."}
+];
+const SORT_MCQ = [
+ {q:'Бағдарлама не шығарады?', code:'a = [3, 1, 2]\nb = sorted(a)\nprint(a)', a:['[3, 1, 2]','[1, 2, 3]','None','[2, 1, 3]'], e:'sorted() жаңа тізім қайтарады, бастапқы тізім өзгермейді.'},
+ {q:'Бағдарлама не шығарады?', code:'a = [3, 1, 2]\nx = a.sort()\nprint(x)', a:['None','[1, 2, 3]','[3, 1, 2]','Қате шығады'], e:'sort() тізімді орнында сұрыптайды және None қайтарады.'},
+ {q:'Бағдарлама не шығарады?', code:"print(sorted(['ab', 'b', 'aaa'], key=len))", a:["['b', 'ab', 'aaa']","['aaa', 'ab', 'b']","['ab', 'aaa', 'b']","['aaa', 'b', 'ab']"], e:'key=len — ұзындығы бойынша сұрыптау: 1, 2, 3 символ.'},
+ {q:'5 элементті тізімді пузырёк әдісімен толық сұрыптағанда ең көп дегенде неше салыстыру жасалады?', a:['10','5','25','4'], e:'Өтулерде 4 + 3 + 2 + 1 = 10 салыстыру, яғни n(n − 1) / 2.'},
+ {q:'Екілік іздеу (binary search) қандай тізімде дұрыс жұмыс істейді?', a:['Сұрыпталған тізімде','Кез келген тізімде','Тек жолдар тізімінде','Тек бос тізімде'], e:'Екілік іздеу ортаңғы элементпен салыстырып, жартысын тастайды — бұл тек сұрыпталған тізімде дұрыс.'},
+ {q:'Бағдарлама не шығарады?', code:'print(sorted([3, 1, 2], reverse=True))', a:['[3, 2, 1]','[1, 2, 3]','[2, 1, 3]','[3, 1, 2]'], e:'reverse=True кему ретімен сұрыптайды.'},
+ {q:'6 элементті тізімді таңдау әдісімен сұрыптағанда ең көп неше алмастыру (swap) болады?', a:['5','6','15','36'], e:'Әр өтуде ең көбі бір алмастыру: n − 1 = 5.'},
+ {q:'Бағдарлама не шығарады?', code:"print(sorted(['Сайрам', 'Отырар', 'Тараз']))", a:["['Отырар', 'Сайрам', 'Тараз']","['Тараз', 'Сайрам', 'Отырар']","['Сайрам', 'Отырар', 'Тараз']","['Отырар', 'Тараз', 'Сайрам']"], e:'Жолдар бірінші әріптің коды бойынша сұрыпталады: О < С < Т.'}
+];
+const REC_MCQ = [
+ {q:'Бұл бағдарламада не болады?', code:'def f(n):\n    return n + f(n - 1)\n\nprint(f(3))', a:['RecursionError: базалық жағдай жоқ','6','3','0'], e:'Тоқтау шарты жоқ, функция шексіз шақырылады. Python RecursionError береді.'},
+ {q:'Рекурсивті функциядағы базалық жағдай дегеніміз не?', a:['Функция өзін қайта шақырмайтын, рекурсияны тоқтататын шарт','Функцияның бірінші жолы','Ең үлкен аргумент','Функцияның атауы'], e:'Базалық жағдайда функция өзін шақырмай, дайын мән қайтарады.'},
+ {q:'Бағдарлама не шығарады?', code:'def f(n):\n    if n == 0:\n        return 0\n    return f(n - 1) + 2\n\nprint(f(3))', a:['6','3','2','8'], e:'f(3) = f(2) + 2 = f(1) + 4 = f(0) + 6 = 6.'},
+ {q:'fact(4) шақырылғанда fact функциясы барлығы неше рет шақырылады?', code:'def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)', a:['4','3','5','24'], e:'fact(4), fact(3), fact(2), fact(1) — барлығы 4 шақыру.'},
+ {q:'Бағдарлама не шығарады?', code:'def p(n):\n    if n > 0:\n        p(n - 1)\n        print(n, end=" ")\n\np(3)', a:['1 2 3','3 2 1','0 1 2 3','3'], e:'print рекурсивті шақырудан кейін тұр, сондықтан ең ішкі шақырудан бастап шығады: 1 2 3.'},
+ {q:'Бағдарлама не шығарады?', code:'def fib(n):\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\nprint(fib(6))', a:['8','6','13','5'], e:'Тізбек: 0, 1, 1, 2, 3, 5, 8 — fib(6) = 8.'},
+ {q:'Бағдарлама не шығарады?', code:'def s(lst):\n    if not lst:\n        return 0\n    return lst[0] + s(lst[1:])\n\nprint(s([4, 5, 6]))', a:['15','4','6','[4, 5, 6]'], e:'Бірінші элемент + қалғанының қосындысы: 4 + 5 + 6 + 0 = 15.'}
+];
+const GRAPH_MCQ = [
+ {q:'Бағдарлама не шығарады?', code:"g = {'A': ['B', 'C'], 'B': ['D'], 'C': ['D'], 'D': []}\nprint(len(g['A']))", a:['2','4','1','3'], e:"g['A'] — A түйінінің көршілер тізімі ['B', 'C'], ұзындығы 2."},
+ {q:'4 түйінді толық бағытталмаған графта неше қыр бар?', a:['6','4','12','8'], e:'Толық графта әр жұп түйін қосылған: n(n − 1) / 2 = 4 · 3 / 2 = 6.'},
+ {q:'Енінен іздеу (BFS) қандай деректер құрылымын пайдаланады?', a:['Кезек (queue)','Стек (stack)','Сөздік (dict)','Жол (str)'], e:'BFS алдымен жақын түйіндерді қарайды, сондықтан кезек қолданады. DFS — стек немесе рекурсия.'},
+ {q:'Салмақты графта ең қысқа жолды табатын алгоритм қайсы?', a:['Дейкстра алгоритмі','Пузырёк сұрыптау','Екілік іздеу','Таңдау сұрыптау'], e:'Дейкстра алгоритмі теріс емес салмақты графта бір түйіннен басқаларына дейінгі ең қысқа жолды табады.'},
+ {q:'n түйіні бар ағашта (tree) неше қыр болады?', a:['n − 1','n','n + 1','2n'], e:'Ағаш — циклсіз байланысқан граф, оның қырлар саны әрқашан n − 1.'},
+ {q:'Бағытталмаған графтағы түйіннің дәрежесі деген не?', a:['Түйінге жалғанған қырлар саны','Түйіннің нөмірі','Графтағы түйіндер саны','Ең қысқа жолдың ұзындығы'], e:'Түйін дәрежесі — оған жалғанған қырлар саны.'},
+ {q:'Бағдарлама не шығарады?', code:"g = {1: [2, 3], 2: [4], 3: [4], 4: []}\nprint(sum(len(v) for v in g.values()))", a:['4','3','5','8'], e:'Көршілер тізімдерінің ұзындықтары: 2 + 1 + 1 + 0 = 4 — бағытталған графтағы қырлар саны.'}
+];
+const PY_MCQ = [
+ {q:'Бағдарлама не шығарады?', code:"for i in range(1, 10, 3):\n    print(i, end=' ')", a:['1 4 7','1 4 7 10','1 3 6 9','0 3 6 9'], e:'range(1, 10, 3): 1-ден бастап 3 қадаммен, 10 кірмейді: 1, 4, 7.'},
+ {q:'Бағдарлама не шығарады?', code:'x = 7\nprint(x // 2, x % 2)', a:['3 1','3.5 1','3 0','1 3'], e:'// — бүтін бөлу (3), % — қалдық (1).'},
+ {q:'Бағдарлама не шығарады?', code:'a = [3, 5, 7]\nprint(a[-1])', a:['7','3','5','Қате шығады'], e:'Теріс индекс соңынан санайды: a[-1] — соңғы элемент.'},
+ {q:'Бағдарлама не шығарады?', code:'s = 0\nfor i in range(5):\n    s += i\nprint(s)', a:['10','15','5','4'], e:'0 + 1 + 2 + 3 + 4 = 10. range(5) — 0-ден 4-ке дейін.'},
+ {q:'Бағдарлама не шығарады?', code:'print(type(3 / 2))', a:["<class 'float'>","<class 'int'>",'1.5',"<class 'str'>"], e:'/ әрқашан бөлшек сан (float) қайтарады: 3 / 2 = 1.5.'},
+ {q:'Бағдарлама не шығарады?', code:"x = 5\nif x > 3 and x < 10:\n    print('A')\nelif x > 4:\n    print('B')\nelse:\n    print('C')", a:['A','B','A B','C'], e:'Бірінші шарт ақиқат, сондықтан тек A шығады; elif тексерілмейді.'},
+ {q:'Бағдарлама не шығарады?', code:'n = 0\nwhile n < 10:\n    n += 3\nprint(n)', a:['12','9','10','3'], e:'n: 3, 6, 9, 12. 12 < 10 жалған болғанда цикл тоқтайды.'},
+ {q:'Бағдарлама не шығарады?', code:'a = [1, 2, 3]\na.append([4, 5])\nprint(len(a))', a:['4','5','3','2'], e:'append тізімді бір элемент ретінде қосады: [1, 2, 3, [4, 5]].'},
+ {q:'Бағдарлама не шығарады?', code:'print(2 ** 3 ** 2)', a:['512','64','36','12'], e:'** оңнан солға орындалады: 3 ** 2 = 9, содан 2 ** 9 = 512.'},
+ {q:'Бағдарлама не шығарады?', code:'print(10 // 3 * 3)', a:['9','10','1','3'], e:'10 // 3 = 3, содан 3 * 3 = 9.'},
+ {q:'Бағдарлама не шығарады?', code:"print(bool(''))", a:['False','True','None',"''"], e:'Бос жол логикалық тұрғыда жалған (False).'},
+ {q:'Бағдарлама не шығарады?', code:'a = [1, 2, 3, 4, 5]\nprint(a[1:4])', a:['[2, 3, 4]','[1, 2, 3, 4]','[2, 3, 4, 5]','[1, 2, 3]'], e:'Кесінді 1-индекстен 4-ке дейін, 4 кірмейді.'}
+];
+const mcq = (o, sum) => Object.assign({type:'mcq'}, o);
+
+/* ============ ГЕНЕРАТОРЛАР ============ */
+const WORDS = ['ТҮРКІСТАН','ОТЫРАР','КЕРУЕН','ЖІБЕКЖОЛЫ','САУРАН','ИНФОРМАТИКА','СЫҒАНАҚ','ШАҢЫРАҚ','АЛГОРИТМ'];
+function makeSlice(used){
+  for(let t=0;t<80;t++){
+    const s = pick(WORDS), n = s.length;
+    const k = pick(['idx','nidx','range','head','tail','ntail','step2','step3','nrange','range']);
+    let label, idx, rule;
+    if(k==='idx'){ const i=ri(0,n-1); label=`s[${i}]`; idx=[i]; rule='Бір индекс — бір символ. Индекс 0-ден басталады.'; }
+    else if(k==='nidx'){ const j=ri(1,n); label=`s[-${j}]`; idx=[n-j]; rule=`Теріс индекс соңынан санайды: s[-${j}] = s[${n-j}].`; }
+    else if(k==='range'){ const a=ri(0,n-3), b=ri(a+2,Math.min(n,a+4)); label=`s[${a}:${b}]`; idx=range(a,b); rule=`${a}-индекстен ${b}-ке дейін, ${b} кірмейді.`; }
+    else if(k==='head'){ const b=ri(2,4); label=`s[:${b}]`; idx=range(0,b); rule=`Басынан ${b}-индекске дейін (${b} кірмейді).`; }
+    else if(k==='tail'){ const a=ri(n-4,n-2); label=`s[${a}:]`; idx=range(a,n); rule=`${a}-индекстен соңына дейін.`; }
+    else if(k==='ntail'){ const j=ri(2,4); label=`s[-${j}:]`; idx=range(n-j,n); rule=`Соңғы ${j} символ.`; }
+    else if(k==='step2'){ const a=ri(0,2), b=ri(a+3,n); label=`s[${a}:${b}:2]`; idx=range(a,b,2); rule=`${a}-индекстен бастап әр 2-ші символ, ${b} кірмейді.`; }
+    else if(k==='step3'){ label='s[::3]'; idx=range(0,n,3); rule='Басынан соңына дейін әр 3-ші символ: 0, 3, 6…'; }
+    else { const a=ri(4,n), b=ri(1,a-2); label=`s[-${a}:-${b}]`; idx=range(n-a,n-b); rule=`s[-${a}:-${b}] = s[${n-a}:${n-b}].`; }
+    const key = s+label;
+    if(used.has(key)) continue;
+    used.add(key);
+    const res = idx.map(i=>s[i]).join('');
+    return {type:'slice', s, label, idx, res, e:`${label} → '${res}'. ${rule}`};
+  }
+}
+function distinctArr(n, lo=1, hi=9){ return shuffle(range(lo,hi+1)).slice(0,n); }
+function bubblePass(a){ a=a.slice(); for(let j=0;j<a.length-1;j++) if(a[j]>a[j+1]) [a[j],a[j+1]]=[a[j+1],a[j]]; return a; }
+function swapsInPass(a){ let c=0; a=a.slice(); for(let j=0;j<a.length-1;j++) if(a[j]>a[j+1]){ [a[j],a[j+1]]=[a[j+1],a[j]]; c++; } return c; }
+function makeBubble(){ let a; do{ a=distinctArr(5); }while(swapsInPass(a)<2); return {type:'bubble', arr:a}; }
+function makeSelect(){ let a; do{ a=distinctArr(5); }while(a[0]===Math.min(...a) || a.join()===a.slice().sort((x,y)=>x-y).join()); return {type:'select', arr:a}; }
+function makePassQ(){
+  let a; do{ a=distinctArr(5); }while(swapsInPass(a)<2);
+  const p = pick([1,2]);
+  let r=a.slice(), steps=[];
+  for(let i=0;i<p;i++){ r=bubblePass(r); steps.push(`${i+1}-өту: ${fmtL(r)}`); }
+  const opts=[fmtL(r)];
+  const cand=[fmtL(a.slice().sort((x,y)=>x-y)), fmtL(bubblePass(p===1?bubblePass(a):a)), fmtL(a), fmtL(a.slice().reverse())];
+  for(const c of cand) if(!opts.includes(c) && opts.length<4) opts.push(c);
+  while(opts.length<4){ const c=fmtL(shuffle(a)); if(!opts.includes(c)) opts.push(c); }
+  return {type:'mcq', q:`Пузырёк сұрыптау (өсу ретімен). ${p}-өтуден кейін тізім қандай болады?`, code:`a = ${fmtL(a)}\nfor i in range(${p}):\n    for j in range(len(a) - 1):\n        if a[j] > a[j + 1]:\n            a[j], a[j + 1] = a[j + 1], a[j]\nprint(a)`, a:opts, e:steps.join('; ')+'. Әр өтуде ең үлкен элемент соңына қарай «қалқып шығады».'};
+}
+const REC_T = {
+  fact(){ const n=ri(3,5), f=k=>k<=1?1:k*f(k-1); const lv=[]; for(let k=n;k>=1;k--) lv.push({call:`fact(${k})`, ret:f(k), how: k<=1 ? 'n <= 1 → 1 (базалық жағдай)' : `${k} * fact(${k-1}) = ${k} * ${f(k-1)}`}); return {code:'def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)', top:`fact(${n})`, lv}; },
+  summ(){ const n=ri(3,5), f=k=>k===0?0:k+f(k-1); const lv=[]; for(let k=n;k>=0;k--) lv.push({call:`summ(${k})`, ret:f(k), how: k===0 ? 'n == 0 → 0 (базалық жағдай)' : `${k} + summ(${k-1}) = ${k} + ${f(k-1)}`}); return {code:'def summ(n):\n    if n == 0:\n        return 0\n    return n + summ(n - 1)', top:`summ(${n})`, lv}; },
+  power(){ const a=pick([2,3]), n=a===2?ri(3,4):ri(2,3), f=k=>k===0?1:a*f(k-1); const lv=[]; for(let k=n;k>=0;k--) lv.push({call:`power(${a}, ${k})`, ret:f(k), how: k===0 ? 'n == 0 → 1 (базалық жағдай)' : `${a} * power(${a}, ${k-1}) = ${a} * ${f(k-1)}`}); return {code:'def power(a, n):\n    if n == 0:\n        return 1\n    return a * power(a, n - 1)', top:`power(${a}, ${n})`, lv}; },
+  digits(){ const n=ri(2,3)===2?ri(100,999):ri(1000,9999); const f=k=>k<10?k:k%10+f(Math.floor(k/10)); const lv=[]; let k=n; while(true){ const kk=k; lv.push({call:`ds(${kk})`, ret:f(kk), how: kk<10 ? 'n < 10 → n (базалық жағдай)' : `${kk%10} + ds(${Math.floor(kk/10)}) = ${kk%10} + ${f(Math.floor(kk/10))}`}); if(kk<10) break; k=Math.floor(kk/10); } return {code:'def ds(n):\n    if n < 10:\n        return n\n    return n % 10 + ds(n // 10)', top:`ds(${n})`, lv}; }
+};
+function makeStack(kind){ const t=REC_T[kind](); return Object.assign({type:'stack'}, t); }
+
+/* Граф: Түркістан аймағының жол торабы */
+const GN = [
+  {name:'Отырар', x:62, y:200}, {name:'Сығанақ', x:84, y:62}, {name:'Сауран', x:222, y:52},
+  {name:'Шауғар', x:196, y:174}, {name:'Құмкент', x:330, y:118}, {name:'Сайрам', x:440, y:236}, {name:'Түркістан', x:452, y:84}
+];
+const GE = [[0,1],[0,3],[1,2],[1,3],[2,3],[2,4],[3,4],[3,5],[4,6],[4,5],[5,6],[2,6]];
+const ek = (a,b) => a<b ? a+'-'+b : b+'-'+a;
+function dijkstra(w, s, t){
+  const n=GN.length, d=Array(n).fill(Infinity), prev=Array(n).fill(-1), done=Array(n).fill(false); d[s]=0;
+  for(let it=0;it<n;it++){
+    let u=-1; for(let i=0;i<n;i++) if(!done[i] && (u<0 || d[i]<d[u])) u=i;
+    if(u<0 || d[u]===Infinity) break; done[u]=true;
+    for(const [a,b] of GE){ const k=ek(a,b); if(w[k]==null) continue; const v = a===u ? b : b===u ? a : -1; if(v<0) continue; if(d[u]+w[k]<d[v]){ d[v]=d[u]+w[k]; prev[v]=u; } }
+  }
+  const path=[]; if(d[t]<Infinity){ for(let v=t; v!==-1; v=prev[v]) path.unshift(v); }
+  return {dist:d[t], path};
+}
+function makePath(storm){
+  for(let tries=0;tries<60;tries++){
+    const w={}; GE.forEach(([a,b])=>w[ek(a,b)]=ri(2,9));
+    const s=pick([0,1]), t=pick([5,6]);
+    let best=dijkstra(w,s,t);
+    if(best.path.length<4) continue;
+    let closed=null;
+    if(storm){
+      const i=ri(0,best.path.length-2); closed=ek(best.path[i],best.path[i+1]);
+      const w2=Object.assign({},w); delete w2[closed];
+      const nb=dijkstra(w2,s,t); if(nb.dist===Infinity || nb.path.length<3) continue;
+      delete w[closed]; best=nb;
+    }
+    return {type:'path', w, s, t, closed, opt:best.dist, optPath:best.path};
+  }
+}
+const TN = [{id:'A',x:46,y:110},{id:'B',x:140,y:36},{id:'C',x:140,y:184},{id:'D',x:244,y:36},{id:'E',x:244,y:184},{id:'F',x:330,y:110}];
+function makeTraverse(kind){
+  const ids=TN.map(n=>n.id), order=['A',...shuffle(['B','C','D','E','F'])], E=new Set();
+  for(let i=1;i<order.length;i++){ const j=ri(0,i-1); E.add([order[i],order[j]].sort().join('')); }
+  let extra=ri(1,2), guard=0;
+  while(extra>0 && guard<40){ guard++; const a=pick(ids), b=pick(ids); if(a===b) continue; const key=[a,b].sort().join(''); if(!E.has(key)){ E.add(key); extra--; } }
+  const adj={}; ids.forEach(i=>adj[i]=[]); E.forEach(k=>{ adj[k[0]].push(k[1]); adj[k[1]].push(k[0]); }); ids.forEach(i=>adj[i].sort());
+  let ord=[];
+  if(kind==='bfs'){ const seen=['A'], q=['A']; while(q.length){ const v=q.shift(); ord.push(v); for(const u of adj[v]) if(!seen.includes(u)){ seen.push(u); q.push(u); } } }
+  else { const seen=[]; const dfs=v=>{ seen.push(v); ord.push(v); for(const u of adj[v]) if(!seen.includes(u)) dfs(u); }; dfs('A'); }
+  return {type:'trav', kind, edges:[...E], adj, ord};
+}
+
+/* ============ ҚАЛАЛАР ============ */
+const CITIES = [
+ {id:'otyrar', name:'Отырар', place:'Отырар шеберханасы', topic:'Функциялар', icon:'🏺', face:'🧔🏽', who:'Ұста Дәулет, шебер', mx:96, my:214,
+  intro:'Керуенге жаңа арба керек. Менің шеберханамда әр құрал — функция: оған кіріс бересің, ол нәтиже қайтарады. Тетіктерді дұрыс жинасаң, арбаң дайын!',
+  how:'Кодтағы бос орындарды тетіктермен толтыр және функциялардың нәтижесін болжа.',
+  build(n){ const k=n>=9?3:2; return shuffle([...shuffle(FUNC_BLANK).slice(0,k).map(b=>Object.assign({type:'blank'},b)), ...shuffle(FUNC_MCQ).slice(0,n-k).map(o=>mcq(o))]); }},
+ {id:'syganak', name:'Сығанақ', place:'Сығанақ тілмашы', topic:'Жолдар (string)', icon:'📜', face:'👩🏻‍🏫', who:'Ақтоты, тілмаш', mx:70, my:70,
+  intro:'Шекарадан құпия хат келді. Хат — әріптер лентасы, әр әріптің өз индексі бар. Кесінділерді дұрыс қиып алсаң, хаттың мағынасы ашылады.',
+  how:'Лентадан керекті әріптерді басып белгіле: оң индекстер жоғарыда, теріс индекстер төменде.',
+  build(n){ const k=Math.ceil(n/2), used=new Set(), sl=[]; for(let i=0;i<k;i++) sl.push(makeSlice(used)); const ms=shuffle(STR_MCQ).slice(0,n-k).map(o=>mcq(o)); const out=[]; while(sl.length||ms.length){ if(sl.length) out.push(sl.shift()); if(ms.length) out.push(ms.shift()); } return out; }},
+ {id:'sauran', name:'Сауран', place:'Сауран мұрағаты', topic:'Файлдармен жұмыс', icon:'🗃️', face:'👴🏽', who:'Сапар қария, мұрағатшы', mx:222, my:58,
+  intro:'Мұрағатта ғасырлық шиыршықтар сақталған. Файлды қате режиммен ашсаң, ескі жазба мәңгі өшеді. Абай бол, балам!',
+  how:'Шиыршықтағы файлды оқы, режимді таңда және код орындалғаннан кейін не болатынын болжа.',
+  build(n){ return shuffle(FILE_MCQ).slice(0,n).map(o=>mcq(o)); }},
+ {id:'syr', name:'Сыр бойы', place:'Сыр бойы шаңырағы', topic:'Рекурсия', icon:'🏕️', face:'👵🏽', who:'Ұлпан әже', mx:236, my:156,
+  intro:'Шаңырақ ішінде шаңырақ, оның ішінде тағы шаңырақ… Рекурсия да солай: функция өзін-өзі шақырады. Ең ішкі шаңыраққа жетіп, жауапты сыртқа қарай жеткізе біл.',
+  how:'Шақырулар стегі құрылады. Ең ішкі шақырудан бастап, әр деңгейдің қайтаратын мәнін таңда.',
+  build(n){ const kinds=shuffle(['fact','summ','power','digits']); const k=n>=9?4:3; const st=kinds.slice(0,k).map(makeStack); const ms=shuffle(REC_MCQ).slice(0,n-k).map(o=>mcq(o)); const out=[]; while(st.length||ms.length){ if(st.length) out.push(st.shift()); if(ms.length) out.push(ms.shift()); } return out; }},
+ {id:'sairam', name:'Сайрам', place:'Сайрам бәйгесі', topic:'Сұрыптау', icon:'🐎', face:'🧑🏽‍🌾', who:'Бәйгебай, төреші', mx:432, my:244,
+  intro:'Бәйгеге аттар нөмірімен келді, бірақ сапқа шашыраңқы тұр. Оларды өсу ретімен тізбей алсаң, бәйгенің бас жүлдесі сенікі!',
+  how:'Пузырёк әдісінде көрші аттарды салыстырып шешім қабылда, таңдау әдісінде ең кіші нөмірлі атты тап.',
+  build(n){ const base=[makeBubble(), makeSelect(), makePassQ()]; if(n>=9){ base.push(makeBubble(), makePassQ()); } return shuffle([...base, ...shuffle(SORT_MCQ).slice(0,n-base.length).map(o=>mcq(o))]); }},
+ {id:'turkistan', name:'Түркістан', place:'Түркістан жол торабы', topic:'Графтар', icon:'🗺️', face:'🧔🏻‍♂️', who:'Ерасыл, бүркітші жолбасшы', mx:440, my:92,
+  intro:'Түркістанға жетер жол — граф: қалалар түйін, жолдар қыр. Ең қысқа жолды тапсаң, керуен суын үнемдейді. Бүркітім аспаннан бәрін көріп тұр.',
+  how:'Картадағы қалаларды ретімен басып маршрут құр немесе графты аралау ретін көрсет.',
+  build(n){ const base = n>=9 ? [makePath(false), makePath(true), makeTraverse('bfs'), makeTraverse('dfs')] : [makePath(Math.random()<.5), makeTraverse(pick(['bfs','dfs']))]; return shuffle([...base, ...shuffle(GRAPH_MCQ).slice(0,n-base.length).map(o=>mcq(o))]); }}
+];
+const CI = id => CITIES.find(c=>c.id===id);
+
+const EVENTS = {
+  robbers:{icon:'🥷', title:'Қарақшылар!', text:'Тар шатқалда қарақшылар керуенді тоқтатты. Басшысы күліп: «Менің жұмбағымды шеш, әйтпесе жүгіңнің бір бөлігі менікі!» дейді.', q:true},
+  storm:{icon:'🌪️', title:'Құм дауылы', text:'Аспан қарайып, құм дауылы көтерілді. Жол белгілері көрінбейді. Ескі тасқа қашалған кодты оқысаң ғана дұрыс бағытты табасың.', q:true},
+  saray:{icon:'🛖', title:'Керуенсарай', text:'Алдыңнан керуенсарай шықты. Түйелер демалды, местер сумен толды, ал қожайын жолға тұмар сыйлады.', q:false},
+  trader:{icon:'🧳', title:'Саудагер', text:'Жол бойында саудагер тұр: «20 алтынға бір мес су беремін. Келісесің бе?»', q:false}
+};
+
+/* ============ КҮЙ ============ */
+const KEY='algoritm-keruen-v1';
+let P={name:'', mode:'short', plays:0, wins:0, best:''};
+try{ const r=localStorage.getItem(KEY); if(r) P=Object.assign(P, JSON.parse(r)); }catch(e){}
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} }
+let G=null, T=null, S={done:false};
+const RANKS=['Жас саудагер','Керуенбасы','Тәжірибелі керуенбасы','Жібек жолының иесі'];
+
+/* ============ БАСТАУ ЭКРАНЫ ============ */
+function renderStart(){
+  $('#nameIn').value=P.name||'';
+  $$('.mode').forEach(b=>b.setAttribute('aria-pressed', b.dataset.mode===P.mode?'true':'false'));
+  $('#cityList').innerHTML = CITIES.map(c=>`<div class="cty"><i>${c.icon}</i><div><b>${esc(c.name)}</b><small>${esc(c.topic)}</small></div></div>`).join('');
+  $('#bestTxt').textContent = P.plays ? `Сапарлар: ${P.plays}, Түркістанға жеткені: ${P.wins}${P.best?'. Ең жоғары атақ: '+P.best:''}` : '';
+}
+$$('.mode').forEach(b=>b.onclick=()=>{ P.mode=b.dataset.mode; persist(); renderStart(); });
+$('#nameIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#goBtn').click(); });
+$('#goBtn').onclick=()=>{ const n=$('#nameIn').value.trim().slice(0,24); if(!n){ $('#nameIn').focus(); toast('Алдымен керуенбасының есімін жаз'); return; } P.name=n; persist(); newGame(); };
+$('#rulesBtn').onclick=()=>modal(`<h2 class="disp" style="font-size:22px">Ойын ережесі</h2>
+<ul style="margin:0;padding-left:20px;display:grid;gap:6px">
+<li>Керуен Жібек жолымен Түркістанға қарай жүреді. Әр қала — информатиканың бір тақырыбы және өзіндік ойыны.</li>
+<li>💧 Су — өмірің. Әр қате тапсырма бір месті алады. Су таусылса, керуен шөлде тоқтайды.</li>
+<li>🪙 Әр дұрыс жауап — 10 алтын. Қаланы қатесіз өтсең, тағы 20 алтын бонус.</li>
+<li>🧿 Тұмар — тест сұрағында екі қате нұсқаны өшіреді.</li>
+<li>Қалалар арасында қарақшылар, құм дауылы, керуенсарай немесе саудагер кездеседі.</li>
+<li>Қысқа сапар: кездейсоқ 3 қала. Үлкен керуен: алты қаланың бәрі кездейсоқ ретпен, соңы — Түркістан.</li>
+<li>Тест сұрақтарына компьютерде 1–4 пернелерімен де жауап беруге болады.</li></ul>
+<div class="row"><button class="btn pri" id="mOk">Түсінікті</button></div>`);
+
+/* ============ ОЙЫН АҒЫНЫ ============ */
+function newGame(){
+  const full = P.mode==='full';
+  const others = shuffle(['otyrar','syganak','sauran','syr','sairam']);
+  let route;
+  if(full) route=[...others,'turkistan'];
+  else { const chosen = shuffle([...others,'turkistan']).slice(0,3); route = chosen.filter(c=>c!=='turkistan'); if(chosen.includes('turkistan')) route.push('turkistan'); }
+  const gaps=route.length-1;
+  let evs; do{ evs=shuffle(['robbers','storm','saray','trader','robbers','storm']).slice(0,gaps); }while(evs.filter(e=>EVENTS[e].q).length < Math.ceil(gaps/2));
+  G={full, route, events:evs, pos:0, water: full?8:5, maxWater: full?8:5, gold:0, hints: full?3:2, total:0, correct:0, mistakes:[], stats:{}, ctx:null};
+  P.plays++; persist();
+  showMap();
+}
+function pills(){
+  return `<span class="pill ${G.water<=2?'low':''}" title="Су">💧 ${G.water}</span><span class="pill" title="Алтын">🪙 ${G.gold}</span><span class="pill" title="Тұмар (50/50)">🧿 ${G.hints}</span>`;
+}
+function showMap(){
+  $('#mapHud').innerHTML = `<button class="btn sm" id="homeBtn" aria-label="Басты бет">⌂</button><span class="sp">${esc(P.name)} керуені</span>${pills()}`;
+  $('#homeBtn').onclick=()=>{
+    modal(`<p style="font-size:17px">Сапарды тоқтатып, басты бетке шығасың ба? Бұл сапар есептелмейді.</p><div class="row"><button class="btn pri" id="mYes">Иә, шығу</button><button class="btn" id="mOk">Қалу</button></div>`);
+    $('#mYes').onclick=()=>{ closeModal(); renderStart(); show('s-start'); };
+  };
+  drawMap();
+  $('#stops').innerHTML = G.route.map((id,i)=>{ const c=CI(id), st=G.stats[id]; const cls = i<G.pos?'done':i===G.pos?'cur':''; return `<div class="stop ${cls}"><span class="n">${i<G.pos?'✓':i+1}</span><div class="t"><b>${c.icon} ${esc(c.place)}</b><small>${esc(c.topic)}</small></div>${st?`<span class="stars">${starStr(st)}</span>`:''}</div>`; }).join('')
+    + (G.route[G.route.length-1]!=='turkistan' ? `<div class="stop"><span class="n">🏁</span><div class="t"><b>Түркістан</b><small>Сапардың соңы</small></div></div>` : '');
+  const nc=CI(G.route[G.pos]);
+  $('#nextStop').textContent = `Келесі: ${nc.name} ${nc.icon}`;
+  show('s-map');
+}
+function drawMap(){
+  const svg=$('#mapSvg');
+  const pts=G.route.map(id=>CI(id));
+  const tk=CI('turkistan');
+  const chain=[...pts]; if(G.route[G.route.length-1]!=='turkistan') chain.push(tk);
+  let h=`<path d="M520 240 C430 210 380 170 330 150 S220 120 150 110 S60 60 0 40" fill="none" stroke="var(--lapis)" stroke-width="10" opacity=".22" stroke-linecap="round"/>`;
+  h+=`<text x="300" y="138" font-size="11" fill="var(--sand-ink)" opacity=".7" font-style="italic">Сырдария</text>`;
+  for(let i=0;i<chain.length-1;i++){ const a=chain[i], b=chain[i+1]; const done=i<G.pos; h+=`<line x1="${a.mx}" y1="${a.my}" x2="${b.mx}" y2="${b.my}" stroke="${done?'var(--turq)':'var(--sand-ink)'}" stroke-width="${done?4:2.5}" stroke-dasharray="${done?'0':'7 7'}" opacity="${done?1:.55}"/>`; }
+  CITIES.forEach(c=>{
+    const i=chain.indexOf(c), inR=i>=0, done=inR && i<G.pos, cur=i===G.pos;
+    h+=`<g opacity="${inR?1:.35}"><circle cx="${c.mx}" cy="${c.my}" r="${cur?15:12}" fill="${done?'var(--turq)':cur?'var(--gold)':'var(--surface)'}" stroke="var(--sand-ink)" stroke-width="2"/>`;
+    h+=`<text x="${c.mx}" y="${c.my+5}" font-size="13" text-anchor="middle">${done?'✓':''}</text>`;
+    h+=`<text x="${c.mx}" y="${c.my-20}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--sand-ink)" style="font-family:var(--body)">${esc(c.name)}</text></g>`;
+  });
+  const at = G.pos===0 ? {mx:chain[0].mx-34, my:chain[0].my+22} : chain[G.pos-1];
+  h+=`<text x="${at.mx+(G.pos===0?0:10)}" y="${at.my+(G.pos===0?0:30)}" font-size="26">🐫</text>`;
+  svg.innerHTML=h;
+}
+$('#nextStop').onclick=()=>{ if(G.pos>0 && G.events[G.pos-1]) runEvent(G.events[G.pos-1]); else cityIntro(); };
+$('#notesBtn').onclick=()=>modal(`<h2 class="disp" style="font-size:22px">📖 Қателер дәптері</h2>${notesHTML()}<div class="row"><button class="btn pri" id="mOk">Жабу</button></div>`);
+function notesHTML(){
+  if(!G.mistakes.length) return '<p class="muted">Әзірге қате жоқ. Солай жалғастыр!</p>';
+  return '<div class="notes">'+G.mistakes.map(m=>`<div class="note"><small>${esc(m.where)}</small><div>${esc(m.q)}</div><div class="a">✓ ${esc(m.ans)}</div><div class="muted" style="font-size:14px">${esc(m.e)}</div></div>`).join('')+'</div>';
+}
+const starStr = st => { const s = st.miss===0?3:st.miss===1?2:1; return '★'.repeat(s)+'☆'.repeat(3-s); };
+
+/* ---- сахна ---- */
+function stageHud(title){
+  $('#stageHud').innerHTML = `<span class="sp">${title}</span>${pills()}`;
+}
+function renderDots(){
+  if(!G.ctx || G.ctx.kind!=='city'){ $('#dots').innerHTML=''; return; }
+  const c=G.ctx; $('#dots').innerHTML = c.tasks.map((_,i)=>`<i class="${i<c.idx ? (c.res[i]?'ok':'bad') : i===c.idx?'cur':''}"></i>`).join('');
+}
+function cityIntro(){
+  const c=CI(G.route[G.pos]);
+  G.ctx={kind:'city', city:c, title:c.place, tasks:[], idx:0, res:[]};
+  stageHud(`${c.icon} ${esc(c.place)}`); $('#dots').innerHTML='';
+  $('#fb').className='fb'; $('#fb').innerHTML='';
+  $('#area').innerHTML = `<div class="stack-v"><span class="tag">${G.pos+1}-аялдама · ${esc(c.topic)}</span><h2 class="place">${esc(c.place)}</h2>
+  <div class="npc"><div class="face" aria-hidden="true">${c.face}</div><div class="say"><b>${esc(c.who)}</b>${esc(c.intro)}</div></div>
+  <div class="how"><span aria-hidden="true">🧭</span><span>${esc(c.how)}</span></div>
+  <div class="row"><button class="btn pri big" id="cityGo">Сынақты бастау</button></div></div>`;
+  $('#cityGo').onclick=()=>{ G.ctx.tasks=c.build(G.full?9:6); G.stats[c.id]={ok:0,miss:0,total:0}; renderTask(); };
+  show('s-stage');
+}
+function renderTask(){
+  const ctx=G.ctx; T=ctx.tasks[ctx.idx]; S={done:false};
+  stageHud(`${ctx.city.icon} ${esc(ctx.city.name)} · ${ctx.idx+1}/${ctx.tasks.length}`);
+  renderDots();
+  $('#fb').className='fb'; $('#fb').innerHTML='';
+  const R={mcq:rMCQ, blank:rBlank, slice:rSlice, bubble:rBubble, select:rSelect, stack:rStack, path:rPath, trav:rTrav}[T.type];
+  R(T, $('#area'));
+  window.scrollTo(0,0);
+}
+
+/* ---- аяқтау ---- */
+function finish(ok, info){
+  if(S.done) return; S.done=true;
+  const ctx=G.ctx;
+  G.total++;
+  let extra='';
+  if(ok){ G.correct++; G.gold+=10; }
+  else { G.water=Math.max(0,G.water-1); G.mistakes.push({where:ctx.title, q:info.sum, ans:info.ans, e:info.e}); flash(); }
+  if(ctx.kind==='city'){ const st=G.stats[ctx.city.id]; st.total++; ok?st.ok++:st.miss++; ctx.res[ctx.idx]=ok; }
+  else if(ctx.kind==='event'){
+    if(ctx.ev==='robbers'){ if(ok){ G.gold+=20; extra='Қарақшылар жұмбақтың шешілгеніне таң қалып, жол берді. +30 🪙'; } else { const l=Math.min(15,G.gold); G.gold-=l; extra=`Қарақшылар ${l} алтын мен бір мес су алып кетті.`; } }
+    else { extra = ok ? 'Бағытты таптың, керуен дауылдан аман шықты!' : 'Керуен адасып, бір мес су жұмсалды.'; }
+  }
+  const fb=$('#fb');
+  fb.className='fb on'+(ok?'':' bad');
+  const lastCity = ctx.kind==='city' && ctx.idx===ctx.tasks.length-1;
+  const label = G.water<=0 ? 'Керуен тоқтады…' : ctx.kind==='event' ? 'Жолды жалғастыру' : lastCity ? 'Қаланың қорытындысы' : 'Келесі тапсырма';
+  fb.innerHTML = `<h3>${ok?pick(['Керемет!','Дәл таптың!','Жарайсың, керуенбасы!','Бәрекелді!','Тамаша!']):'Қате кетті'}${ok?'':' <span style="font-size:15px;font-weight:600">−1 💧</span>'}</h3>
+   ${ok?'':`<p class="ans">Дұрыс жауап: <code>${esc(info.ans)}</code></p>`}
+   <p>${esc(info.e)}</p>${info.html||''}${extra?`<p><b>${esc(extra)}</b></p>`:''}
+   <div class="row"><button class="btn pri" id="nextBtn">${label}</button></div>`;
+  stageHud(ctx.kind==='city' ? `${ctx.city.icon} ${esc(ctx.city.name)} · ${ctx.idx+1}/${ctx.tasks.length}` : `${EVENTS[ctx.ev].icon} ${esc(EVENTS[ctx.ev].title)}`);
+  if(ctx.kind==='city') renderDots();
+  $('#nextBtn').onclick=advance;
+  $('#nextBtn').focus({preventScroll:true});
+  fb.scrollIntoView({behavior:RM?'auto':'smooth', block:'nearest'});
+}
+function advance(){
+  if(G.water<=0){ ending(false); return; }
+  const ctx=G.ctx;
+  if(ctx.kind==='event'){ cityIntro(); return; }
+  ctx.idx++;
+  if(ctx.idx<ctx.tasks.length) renderTask(); else citySummary();
+}
+function citySummary(){
+  const c=G.ctx.city, st=G.stats[c.id];
+  let bonus='';
+  if(st.miss===0){ G.gold+=20; bonus='<p><b>Қаланы қатесіз өттің: +20 🪙 бонус!</b></p>'; }
+  G.pos++;
+  const last = G.pos>=G.route.length;
+  $('#sumBox').innerHTML = `<div class="card stack-v" style="text-align:center;justify-items:center">
+    <div class="big-emoji">${c.icon}</div><h2 class="place">${esc(c.place)}</h2><p class="stars" style="font-size:28px">${starStr(st)}</p>
+    <p class="muted">${esc(c.who)}: «${st.miss===0?'Сен нағыз шебер екенсің! Жолың ашық болсын.':st.miss===1?'Жақсы жұмыс! Бір қатеңнен сабақ ал.':'Жолда әлі көп нәрсе үйренесің. Қателер дәптерін қарап шық.'}»</p>
+    <div class="statgrid" style="width:100%"><div><b>${st.ok}/${st.total}</b><span>дұрыс</span></div><div><b>${G.water}</b><span>су қалды</span></div><div><b>${G.gold}</b><span>алтын</span></div></div>
+    ${bonus}<div class="row c"><button class="btn pri big" id="sumGo">${last?'Түркістанға кіру 🏁':'Картаға оралу'}</button></div></div>`;
+  $('#sumGo').onclick=()=>{ if(last) ending(true); else showMap(); };
+  show('s-sum');
+}
+
+/* ---- оқиғалар ---- */
+function runEvent(id){
+  const ev=EVENTS[id];
+  G.ctx={kind:'event', ev:id, title:ev.title};
+  stageHud(`${ev.icon} ${esc(ev.title)}`); $('#dots').innerHTML='';
+  $('#fb').className='fb'; $('#fb').innerHTML='';
+  S={done:false};
+  const head=`<div class="card stack-v" style="justify-items:start"><div class="big-emoji">${ev.icon}</div><h2 class="place">${esc(ev.title)}</h2><p>${esc(ev.text)}</p></div>`;
+  if(ev.q){ $('#area').innerHTML=head+'<div id="evq" class="stack-v"></div>'; T=mcq(pick(PY_MCQ)); rMCQ(T, $('#evq')); }
+  else if(id==='saray'){
+    const add=Math.min(2, G.maxWater-G.water); G.water+=add; G.hints++;
+    $('#area').innerHTML=head+`<div class="card"><p><b>+${add} 💧 су, +1 🧿 тұмар.</b> Керуен күш жинады.</p><div class="row" style="margin-top:12px"><button class="btn pri" id="evGo">Жолды жалғастыру</button></div></div>`;
+    stageHud(`${ev.icon} ${esc(ev.title)}`);
+    $('#evGo').onclick=()=>cityIntro();
+  } else {
+    $('#area').innerHTML=head+`<div class="card"><div class="row"><button class="btn gold" id="buy" ${G.gold<20||G.water>=G.maxWater?'disabled':''}>Сатып алу: 20 🪙 → 1 💧</button><button class="btn" id="skip">Бас тарту</button></div><p class="muted" style="font-size:14px;margin-top:8px">${G.water>=G.maxWater?'Местерің толы, су керек емес.':G.gold<20?'Алтының жетпейді.':''}</p></div>`;
+    $('#buy').onclick=()=>{ G.gold-=20; G.water++; toast('Саудагер: «Жолың болсын!» +1 💧'); cityIntro(); };
+    $('#skip').onclick=()=>cityIntro();
+  }
+  show('s-stage');
+}
+
+/* ============ МЕХАНИКАЛАР ============ */
+/* Тест сұрағы (кей сұрақта файл шиыршығы) */
+function scrollHTML(txt, lbl, burn){ return `<div class="scroll${burn?' burn':''}"><span class="lbl">${lbl}</span>${esc(txt)}</div>`; }
+function rMCQ(t, box){
+  const opts=shuffle(t.a);
+  box.innerHTML = `<p class="q">${esc(t.q)}</p>${t.scroll?scrollHTML(t.scroll.before,'Файл ішінде'):''}${t.code?codeHTML(t.code):''}
+  <div class="opts" id="opts">${opts.map((o,i)=>`<button class="opt" data-v="${esc(o)}"><span class="L">${'ABCD'[i]}</span><code>${esc(o)}</code></button>`).join('')}</div>
+  <div class="hintrow"><button class="btn sm" id="hintBtn" ${G.hints<1?'disabled':''}>🧿 Тұмар: 50/50 (${G.hints})</button></div>`;
+  const btns=[...box.querySelectorAll('.opt')];
+  btns.forEach(b=>b.onclick=()=>{
+    if(S.done) return;
+    const v=b.dataset.v, ok=v===t.a[0];
+    btns.forEach(x=>{ x.disabled=true; if(x.dataset.v===t.a[0]) x.classList.add('ok'); else if(x===b) x.classList.add('no'); });
+    $('#hintBtn').disabled=true;
+    let html='';
+    if(t.scroll && t.scroll.after!=null) html=`<div class="scrolls">${scrollHTML(t.scroll.before,'Бұрын')}${scrollHTML(t.scroll.after,'Кейін',t.scroll.burn)}</div>`;
+    finish(ok,{sum:(t.code? t.code.split('\n')[0]+' … — ':'')+t.q, ans:t.a[0], e:t.e, html});
+  });
+  $('#hintBtn').onclick=()=>{
+    if(S.done || G.hints<1) return;
+    const wrong=btns.filter(x=>x.dataset.v!==t.a[0] && !x.disabled);
+    if(wrong.length<2) return;
+    G.hints--; shuffle(wrong).slice(0,2).forEach(x=>{ x.disabled=true; x.classList.add('gone'); });
+    $('#hintBtn').disabled=true; $('#hintBtn').textContent=`🧿 Тұмар: 50/50 (${G.hints})`;
+    stageHud(G.ctx.kind==='city'?`${G.ctx.city.icon} ${esc(G.ctx.city.name)} · ${G.ctx.idx+1}/${G.ctx.tasks.length}`:`${EVENTS[G.ctx.ev].icon} ${esc(EVENTS[G.ctx.ev].title)}`);
+  };
+}
+
+/* Отырар: тетіктерді жинау */
+function rBlank(t, box){
+  const parts=t.code.split('___'), fills=Array(t.ans.length).fill(null);
+  const chips=shuffle([...t.ans,...t.extra]);
+  box.innerHTML = `<p class="q">🛠️ ${esc(t.title)}</p><p class="muted" style="font-size:15px">Тетікті басып, кодтағы келесі бос орынға қой. Бос орынды басса, тетік қайта шығады.</p>
+   <pre class="code" id="bcode"></pre><div class="chips" id="chips"></div>
+   <div class="row"><button class="btn pri" id="bCheck" disabled>Тексеру</button></div>`;
+  const draw=()=>{
+    let h=''; parts.forEach((p,i)=>{ h+=hl(p); if(i<parts.length-1) h+=`<button class="blank ${fills[i]!=null?'filled':''}" data-i="${i}">${fills[i]!=null?esc(chips[fills[i]]):'&nbsp;?&nbsp;'}</button>`; });
+    $('#bcode').innerHTML='<code>'+h+'</code>';
+    $('#chips').innerHTML=chips.map((c,i)=>`<button class="chip" data-i="${i}" ${fills.includes(i)?'disabled':''}>${esc(c)}</button>`).join('');
+    $('#bCheck').disabled = fills.some(f=>f==null) || S.done;
+    if(S.done) return;
+    box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ const k=fills.indexOf(null); if(k<0) return; fills[k]=+b.dataset.i; draw(); });
+    box.querySelectorAll('.blank').forEach(b=>b.onclick=()=>{ fills[+b.dataset.i]=null; draw(); });
+  };
+  draw();
+  $('#bCheck').onclick=()=>{
+    if(S.done) return;
+    const got=fills.map(i=>chips[i]); const ok=got.every((g,i)=>g===t.ans[i]);
+    S.done=true; draw(); S.done=false;
+    box.querySelectorAll('.blank').forEach((b,i)=>b.classList.add(got[i]===t.ans[i]?'good':'badb'));
+    $('#bCheck').disabled=true;
+    let full=''; parts.forEach((p,i)=>{ full+=p; if(i<parts.length-1) full+=t.ans[i]; });
+    finish(ok,{sum:t.title, ans:t.ans.join('  ·  '), e:t.e, html: ok?'':codeHTML(full)});
+  };
+}
+
+/* Сығанақ: жол лентасы */
+function rSlice(t, box){
+  const n=t.s.length, sel=new Set();
+  box.innerHTML = `<p class="q">📜 Тілмаш хаттан кесінді сұрап тұр. Лентадан <span class="slicebig">${esc(t.label)}</span> нәтижесіне кіретін әріптерді белгіле.</p>
+   ${codeHTML(`s = '${t.s}'\nprint(${t.label})`)}
+   <div class="tapewrap"><div class="tape" id="tape">${[...t.s].map((ch,i)=>`<button class="cell" data-i="${i}" aria-pressed="false"><span class="ix">${i}</span><span class="ch">${esc(ch)}</span><span class="ix">${i-n}</span></button>`).join('')}</div></div>
+   <div class="legend"><span>Жоғарыда — оң индекс</span><span>Төменде — теріс индекс</span></div>
+   <div class="routebar"><span>Таңдалғаны: <code class="slicebig" id="selTxt">''</code></span></div>
+   <div class="row"><button class="btn" id="sClear">Тазалау</button><button class="btn pri" id="sCheck" disabled>Тексеру</button></div>`;
+  const cells=[...box.querySelectorAll('.cell')];
+  const upd=()=>{ const ord=[...sel].sort((a,b)=>a-b); $('#selTxt').textContent="'"+ord.map(i=>t.s[i]).join('')+"'"; $('#sCheck').disabled=!sel.size||S.done; cells.forEach(c=>{ const on=sel.has(+c.dataset.i); c.classList.toggle('sel',on); c.setAttribute('aria-pressed',on); }); };
+  cells.forEach(c=>c.onclick=()=>{ if(S.done) return; const i=+c.dataset.i; sel.has(i)?sel.delete(i):sel.add(i); upd(); });
+  $('#sClear').onclick=()=>{ if(S.done) return; sel.clear(); upd(); };
+  $('#sCheck').onclick=()=>{
+    if(S.done) return;
+    const ord=[...sel].sort((a,b)=>a-b), ok=ord.join()===t.idx.join();
+    cells.forEach(c=>{ const i=+c.dataset.i; c.classList.remove('sel'); if(t.idx.includes(i)) c.classList.add('good'); else if(sel.has(i)) c.classList.add('miss'); c.disabled=true; });
+    $('#sCheck').disabled=true; $('#sClear').disabled=true;
+    finish(ok,{sum:`s = '${t.s}', ${t.label}`, ans:`'${t.res}'`, e:t.e});
+  };
+}
+
+/* Сайрам: пузырёк әдісі */
+function horsesHTML(a, opt={}){ return `<div class="race">${a.map((v,i)=>`<button class="horse ${opt.cmp&&opt.cmp.includes(i)?'cmp':''} ${opt.done&&opt.done(i)?'done':''} ${opt.pick&&opt.pick(i)?'pickable':''}" data-i="${i}" ${opt.pick&&opt.pick(i)?'':'tabindex="-1"'}><span class="em" aria-hidden="true">🐎</span><span class="num">${v}</span><span class="pos">a[${i}]</span></button>`).join('')}</div><div class="track"></div>`; }
+function rBubble(t, box){
+  const a=t.arr.slice(), n=a.length; let j=0, miss=0;
+  const res=bubblePass(t.arr);
+  box.innerHTML = `<p class="q">🐎 Пузырёк сұрыптаудың 1-өтуі. Әр жұпты салыстыр: сол жақтағы нөмір үлкен болса — ауыстыр, болмаса — орнында қалдыр.</p>
+   ${codeHTML('for j in range(len(a) - 1):\n    if a[j] > a[j + 1]:\n        a[j], a[j + 1] = a[j + 1], a[j]')}
+   <div id="race"></div><p class="q" style="text-align:center" id="cmpTxt"></p>
+   <div class="row c"><button class="btn gold" id="bSwap">⇄ Ауыстыру</button><button class="btn" id="bKeep">✓ Орнында қалдыру</button></div>`;
+  const draw=()=>{ $('#race').innerHTML=horsesHTML(a,{cmp:j<n-1?[j,j+1]:[], done:i=>j>=n-1&&i===n-1}); $('#cmpTxt').textContent = j<n-1 ? `j = ${j}: a[${j}] = ${a[j]}, a[${j+1}] = ${a[j+1]}` : `Өту аяқталды: ${fmtL(a)}`; };
+  const step=sw=>{
+    if(S.done||j>=n-1) return;
+    const need=a[j]>a[j+1];
+    if(sw!==need){ miss++; toast(`${a[j]} ${need?'>':'<'} ${a[j+1]}: ${need?'ауыстыру':'қалдыру'} керек еді`); flash(); }
+    if(need) [a[j],a[j+1]]=[a[j+1],a[j]];
+    j++; draw();
+    if(j>=n-1){ $('#bSwap').disabled=$('#bKeep').disabled=true; finish(miss===0,{sum:`Пузырёк 1-өту: ${fmtL(t.arr)}`, ans:fmtL(res), e:`1-өтуден кейін ең үлкен нөмір (${Math.max(...t.arr)}) соңына жетті: ${fmtL(res)}. a[j] > a[j+1] болғанда ғана ауыстырамыз.${miss?` Сенің қате шешімдерің: ${miss}.`:''}`}); }
+  };
+  $('#bSwap').onclick=()=>step(true); $('#bKeep').onclick=()=>step(false);
+  draw();
+}
+/* Сайрам: таңдау әдісі */
+function rSelect(t, box){
+  const a=t.arr.slice(), n=a.length; let i=0, miss=0;
+  box.innerHTML = `<p class="q">🏆 Таңдау әдісімен сұрыпта. Сұрыпталмаған бөліктен ең кіші нөмірлі атты басып таңда — ол алдыңғы орынға шығады.</p>
+   ${codeHTML('for i in range(len(a) - 1):\n    m = i\n    for j in range(i + 1, len(a)):\n        if a[j] < a[m]:\n            m = j\n    a[i], a[m] = a[m], a[i]')}
+   <div id="race"></div><p class="q" style="text-align:center" id="selInfo"></p>`;
+  const draw=()=>{
+    $('#race').innerHTML=horsesHTML(a,{done:k=>k<i||i>=n-1, pick:k=>!S.done&&k>=i&&i<n-1});
+    $('#selInfo').textContent = i<n-1 ? `i = ${i}: a[${i}…${n-1}] ішінен ең кішісін тап` : `Сұрыпталды: ${fmtL(a)}`;
+    box.querySelectorAll('.horse.pickable').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  };
+  const choose=k=>{
+    if(S.done||i>=n-1) return;
+    let m=i; for(let j=i+1;j<n;j++) if(a[j]<a[m]) m=j;
+    if(k!==m){ miss++; toast(`Ең кішісі — ${a[m]}, ол a[${m}] орнында`); flash(); }
+    [a[i],a[m]]=[a[m],a[i]]; i++; draw();
+    if(i>=n-1) finish(miss===0,{sum:`Таңдау сұрыптау: ${fmtL(t.arr)}`, ans:fmtL(a), e:`Әр қадамда сұрыпталмаған бөліктің минимумы i-орынмен алмастырылады. ${n} элементке ${n-1} қадам жеткілікті.${miss?` Сенің қателерің: ${miss}.`:''}`});
+  };
+  draw();
+}
+
+/* Сыр бойы: шаңырақ-стек */
+function numOpts(v, prev){
+  const s=new Set([v]); const cand=[v+1, v-1, v*2, prev, v+2, Math.max(0,v-2), v+10];
+  for(const c of cand){ if(s.size>=4) break; if(c!=null && c>=0 && !s.has(c)) s.add(c); }
+  while(s.size<4) s.add(v+ri(3,20));
+  return shuffle([...s]);
+}
+function rStack(t, box){
+  const L=t.lv, n=L.length; let miss=0, k=n-1;
+  box.innerHTML = `<p class="q">🏕️ <code style="font-family:var(--mono)">${esc(t.top)}</code> шақырылды. Шаңырақтар бір-бірінің ішіне кіреді. Ең ішкісінен бастап әр шақыру не қайтаратынын таңда.</p>
+   ${codeHTML(t.code)}<div class="shan" id="shan"></div><div id="askBox" class="stack-v"></div>`;
+  const shan=$('#shan');
+  L.forEach((l,i)=>{ const d=document.createElement('div'); d.className='lvl'; d.id='lv'+i; d.style.marginLeft=(i*14)+'px'; d.style.animationDelay=(RM?0:i*0.28)+'s'; d.innerHTML=`<span class="ring" aria-hidden="true"></span><span class="call">${esc(l.call)}<span class="how" id="hw${i}"></span></span><span class="ret" id="rt${i}">?</span>`; shan.appendChild(d); });
+  const ask=()=>{
+    if(k<0){ finish(miss===0,{sum:`Рекурсия: ${t.top}`, ans:`${t.top} = ${L[0].ret}`, e:`Ең ішкі шақыру базалық жағдайға жетті, содан мәндер сыртқа қарай жиналды: ${L.slice().reverse().map(l=>l.call+' = '+l.ret).join(', ')}.${miss?` Қате таңдаулар: ${miss}.`:''}`}); return; }
+    $$('.lvl').forEach(x=>x.classList.remove('ask')); $('#lv'+k).classList.add('ask');
+    const opts=numOpts(L[k].ret, k<n-1?L[k+1].ret:null);
+    $('#askBox').innerHTML=`<p class="q"><code style="font-family:var(--mono)">${esc(L[k].call)}</code> не қайтарады?</p><div class="numopts">${opts.map(o=>`<button class="chip" data-v="${o}">${o}</button>`).join('')}</div>`;
+    $('#askBox').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+      if(S.done) return;
+      const v=+b.dataset.v, ok=v===L[k].ret;
+      if(!ok){ miss++; flash(); toast(`${L[k].call} = ${L[k].ret}`); $('#lv'+k).classList.add('wrong'); }
+      $('#rt'+k).textContent='= '+L[k].ret; $('#hw'+k).textContent=L[k].how+(L[k].how.includes('базалық')?'':' = '+L[k].ret);
+      k--; ask();
+    });
+  };
+  setTimeout(ask, RM?0:n*280+150);
+}
+
+/* Түркістан: ең қысқа жол */
+function rPath(t, box){
+  const path=[t.s]; let total=0;
+  box.innerHTML = `<p class="q">${t.closed?'⛈️ Дауыл бір жолды жауып тастады (қызыл үзік сызық). ':''}🗺️ <b>${esc(GN[t.s].name)}</b> қаласынан <b>${esc(GN[t.t].name)}</b> қаласына ең қысқа жолды құр. Қырлардағы сан — жолдағы күн саны.</p>
+   <div class="gbox"><svg id="gsvg" viewBox="0 0 520 290" role="img" aria-label="Жол торабы графы"></svg></div>
+   <div class="routebar"><span id="rTxt"></span><span>Барлығы: <b id="rTot">0</b> күн</span></div>
+   <div class="row"><button class="btn" id="rUndo">↶ Болдырмау</button><button class="btn pri" id="rCheck" disabled>Маршрутты тексеру</button></div>`;
+  const adjW=(a,b)=>t.w[ek(a,b)];
+  const draw=(best)=>{
+    const used=new Set(); for(let i=0;i<path.length-1;i++) used.add(ek(path[i],path[i+1]));
+    const bset=new Set(); if(best) for(let i=0;i<best.length-1;i++) bset.add(ek(best[i],best[i+1]));
+    let h='';
+    GE.forEach(([a,b])=>{ const k=ek(a,b), A=GN[a], B=GN[b]; const cls = k===t.closed?'closed':bset.has(k)?'best':used.has(k)?'used':''; h+=`<line class="gedge ${cls}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`; });
+    GE.forEach(([a,b])=>{ const k=ek(a,b), A=GN[a], B=GN[b], mx=(A.x+B.x)/2, my=(A.y+B.y)/2; const lab = k===t.closed?'⛈':t.w[k]; h+=`<g class="wl"><rect x="${mx-13}" y="${my-11}" width="26" height="22" rx="6"/><text x="${mx}" y="${my+5}" text-anchor="middle">${lab}</text></g>`; });
+    GN.forEach((g,i)=>{ const inP=path.includes(i), last=path[path.length-1]===i; h+=`<g class="gnode ${inP?'inpath':''} ${last?'last':''} ${i===t.t?'target':''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(g.name)}"><circle cx="${g.x}" cy="${g.y}" r="17"/><text class="lt" x="${g.x}" y="${g.y+5}" text-anchor="middle">${i===t.t?'🏁':inP?path.indexOf(i)+1:''}</text><text x="${g.x}" y="${g.y+(g.y>200?-24:34)}" text-anchor="middle">${esc(g.name)}</text></g>`; });
+    $('#gsvg').innerHTML=h;
+    $('#rTxt').textContent=path.map(i=>GN[i].name).join(' → ');
+    $('#rTot').textContent=total;
+    $('#rCheck').disabled = S.done || path[path.length-1]!==t.t;
+    $('#rUndo').disabled = S.done || path.length<2;
+    if(!S.done) $$('#gsvg .gnode').forEach(nd=>{ const go=()=>tap(+nd.dataset.i); nd.onclick=go; nd.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
+  };
+  const tap=i=>{
+    if(S.done) return;
+    const last=path[path.length-1];
+    if(i===last && path.length>1){ undo(); return; }
+    if(path.includes(i)){ toast('Бұл қала маршрутта бар'); return; }
+    if(last===t.t){ toast('Мақсатқа жеттің, енді тексер'); return; }
+    const w=adjW(last,i); if(w==null){ toast(ek(last,i)===t.closed?'Бұл жол дауылмен жабық!':`${GN[last].name} мен ${GN[i].name} арасында тікелей жол жоқ`); return; }
+    path.push(i); total+=w; draw();
+  };
+  const undo=()=>{ if(path.length<2||S.done) return; const b=path.pop(); total-=adjW(path[path.length-1],b); draw(); };
+  $('#rUndo').onclick=undo;
+  $('#rCheck').onclick=()=>{
+    if(S.done) return;
+    const ok=total===t.opt; S.done=true; draw(ok?null:t.optPath);
+    finish(ok,{sum:`${GN[t.s].name} → ${GN[t.t].name} ең қысқа жол`, ans:`${t.optPath.map(i=>GN[i].name).join(' → ')} (${t.opt} күн)`, e:`Ең қысқа жолдың ұзындығы — ${t.opt} күн. Сенің маршрутың — ${total} күн. Дейкстра алгоритмі әр қадамда ең жақын, әлі бекітілмеген түйінді таңдап, көршілерге дейінгі қашықтықты жаңартады.${ok?'':' Алтын түспен ең қысқа жол көрсетілді.'}`});
+  };
+  draw();
+}
+
+/* Түркістан: графты аралау */
+function rTrav(t, box){
+  const got=[]; const isB=t.kind==='bfs';
+  const dict='graph = {\n'+TN.map(n=>`    '${n.id}': [${t.adj[n.id].map(x=>`'${x}'`).join(', ')}],`).join('\n')+'\n}';
+  const algo = isB ? 'from collections import deque\n\ndef bfs(start):\n    seen = [start]\n    q = deque([start])\n    while q:\n        v = q.popleft()\n        print(v, end=" ")\n        for u in graph[v]:\n            if u not in seen:\n                seen.append(u)\n                q.append(u)\n\nbfs("A")'
+                   : 'def dfs(v, seen):\n    seen.append(v)\n    print(v, end=" ")\n    for u in graph[v]:\n        if u not in seen:\n            dfs(u, seen)\n\ndfs("A", [])';
+  box.innerHTML = `<p class="q">🦅 Бүркіт ${isB?'<b>енінен іздеу (BFS)</b>':'<b>тереңнен іздеу (DFS)</b>'} бойынша ұшады. Бағдарлама түйіндерді қандай ретпен шығарады? Түйіндерді сол ретпен басып шық.</p>
+   ${codeHTML(dict+'\n\n'+algo)}
+   <div class="gbox"><svg id="tsvg" viewBox="0 0 376 220" role="img" aria-label="Граф"></svg></div>
+   <div class="routebar"><span>Шығару реті:</span><div class="order" id="ordBox"></div></div>`;
+  const draw=()=>{
+    let h='';
+    t.edges.forEach(k=>{ const A=TN.find(n=>n.id===k[0]), B=TN.find(n=>n.id===k[1]); h+=`<line class="gedge" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`; });
+    TN.forEach(n=>{ const i=got.indexOf(n.id); h+=`<g class="gnode ${i>=0?'inpath':''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${n.id}"><circle cx="${n.x}" cy="${n.y}" r="19"/><text class="lt" x="${n.x}" y="${n.y+5}" text-anchor="middle">${n.id}</text>${i>=0?`<text x="${n.x+18}" y="${n.y-16}" style="font:700 12px var(--mono)">${i+1}</text>`:''}</g>`; });
+    $('#tsvg').innerHTML=h;
+    $('#ordBox').innerHTML=got.map(x=>`<span>${x}</span>`).join('');
+    if(!S.done) $$('#tsvg .gnode').forEach(nd=>{ const go=()=>tap(nd.dataset.id); nd.onclick=go; nd.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
+  };
+  const tap=id=>{
+    if(S.done||got.includes(id)) return;
+    const exp=t.ord[got.length];
+    if(id!==exp){ got.push(id); S.done=true; draw(); finish(false,{sum:`${isB?'BFS':'DFS'} реті (A-дан)`, ans:t.ord.join(' '), e:`${isB?'BFS кезекті қолданады: алдымен A-ның барлық көршілері, содан кейін олардың көршілері.':'DFS бір тармақпен барынша тереңге кетеді, тұйыққа тірелгенде артқа оралады.'} Көршілер тізімдегі ретпен (әліпби бойынша) қаралады. Дұрыс рет: ${t.ord.join(' ')}.`}); return; }
+    got.push(id); draw();
+    if(got.length===t.ord.length) finish(true,{sum:`${isB?'BFS':'DFS'} реті`, ans:t.ord.join(' '), e:`Дұрыс рет: ${t.ord.join(' ')}. ${isB?'BFS деңгей-деңгеймен жүреді (кезек).':'DFS алдымен тереңге кетеді (рекурсия, стек).'}`});
+  };
+  draw();
+}
+
+/* пернетақта: тест сұрағына 1–4 */
+document.addEventListener('keydown',e=>{
+  if($('#modal').classList.contains('on')){ if(e.key==='Escape') closeModal(); return; }
+  if(!$('#s-stage').classList.contains('on') || S.done) return;
+  if(['1','2','3','4'].includes(e.key)){ const b=$$('#area .opt')[+e.key-1]; if(b && !b.disabled) b.click(); }
+});
+
+/* ============ СОҢЫ ============ */
+function ending(win){
+  const acc=G.total?Math.round(G.correct/G.total*100):0;
+  let r = acc>=90?3:acc>=75?2:acc>=60?1:0; if(!win) r=Math.min(r,1);
+  const rank=RANKS[r];
+  if(win){ P.wins++; if(!P.best || RANKS.indexOf(rank)>RANKS.indexOf(P.best)) P.best=rank; }
+  persist();
+  const rows=G.route.map(id=>{ const c=CI(id), st=G.stats[id]; return `<li><span>${c.icon} ${esc(c.place)}</span><span class="stars">${st?starStr(st):'—'}</span></li>`; }).join('');
+  $('#endBox').innerHTML = (win ? `<div class="cert">
+      <span class="kind">САУДА ЛИЦЕНЗИЯСЫ</span>
+      <p>Түркістан қаласының билеушісі куәландырады:</p>
+      <p class="nm">${esc(P.name)}</p>
+      <p>Жібек жолымен ${G.route.length} қаладан өтіп, керуенді Түркістанға аман жеткізді.</p>
+      <span class="rank">${esc(rank)}</span>
+      <ul>${rows}</ul>
+    </div>` : `<div class="card stack-v" style="justify-items:center;text-align:center"><div class="big-emoji">🏜️</div><h2 class="place">Керуен шөлде тоқтады</h2><p class="muted">Местердегі су таусылды. ${esc(P.name)}, сапарды қайта бастап, қателер дәптерін қарап шық — келесі жолы Түркістанға міндетті түрде жетесің!</p><ul style="list-style:none;padding:0;margin:0;display:grid;gap:4px;width:100%;max-width:420px">${rows}</ul></div>`)
+    + `<div class="statgrid"><div><b>${acc}%</b><span>дәлдік</span></div><div><b>${G.correct}/${G.total}</b><span>дұрыс тапсырма</span></div><div><b>${G.gold}</b><span>алтын</span></div></div>
+    <details class="card" ${G.mistakes.length?'':'open'}><summary>📖 Қателер дәптері (${G.mistakes.length})</summary><div style="margin-top:12px">${notesHTML()}</div></details>
+    <div class="row c"><button class="btn pri big" id="again">Жаңа сапар (басқа қалалар)</button><button class="btn" id="home">Басты бет</button></div>`;
+  $('#again').onclick=()=>newGame();
+  $('#home').onclick=()=>{ renderStart(); show('s-start'); };
+  show('s-end');
+}
+
+renderStart();
+</script>
