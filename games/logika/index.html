@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Логикалық электрик — логикалық сызбалар ойыны (ҰБТ)</title>
+<meta name="description" content="Логикалық электрик: ЕМЕС, ЖӘНЕ, НЕМЕСЕ, импликация, эквиваленция, XOR, NAND, NOR. Сызба құрастыр, қаланы жарықтандыр. ҰБТ информатика.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFB547'/%3E%3Cpath d='M36 6 16 36h14l-4 22 22-32H34z' fill='%2317404E'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css?v=1">
+<script src="../../assets/il-bar.js" data-game="logika" data-pos="bl"></script>
+</head>
+<body>
+<header class="top">
+  <button class="logo" data-go="home"><span class="mk">⚡</span><span>Логикалық электрик<small>ҰБТ · логика · сызбалар</small></span></button>
+  <span class="sp"></span>
+  <span class="chip hm" id="tRank"></span><span class="chip amber" id="tStars"></span><span class="chip" id="tLv"></span>
+  <button class="ibtn" data-go="settings" aria-label="Баптаулар" title="Баптаулар">⚙</button>
+</header>
+<main>
+<section id="home" class="screen on">
+  <div class="hero">
+    <div>
+      <span class="eyebrow">ҰБТ информатика · 2-блок · Логика</span>
+      <h1>Қаланы <em>жарықтандыр</em>.</h1>
+      <p class="lead">Жарықкент қараңғылықта қалды. Сен — электриксің: ЖӘНЕ, НЕМЕСЕ, ЕМЕС, импликация мен XOR вентильдерінен сызба құрастырып, ауданнан ауданға жарық бересің.</p>
+      <div class="menu">
+        <button class="mi main" data-go="map"><span class="big">⚡</span><span><b>Аудандар картасы</b><i id="mMap"></i></span></button>
+        <button class="mi" data-go="trainer"><b>Кесте тренажері</b><i id="mTr"></i></button>
+        <button class="mi" data-go="race"><b>Белгілер жарысы</b><i id="mRace"></i></button>
+        <button class="mi" data-go="lab"><b>Зертхана</b><i>еркін сызба</i></button>
+        <button class="mi" data-go="codex"><b>Анықтамалық</b><i>амалдар, заңдар</i></button>
+        <button class="mi" data-go="quiz"><b>Сынақ</b><i id="mQz"></i></button>
+        <button class="mi" data-go="settings"><b>Баптаулар</b><i id="mSet"></i></button>
+      </div>
+    </div>
+    <div id="cityHost"></div>
+  </div>
+</section>
+
+<section id="map" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Аудандар картасы</h2><span class="chip amber" id="mapStars"></span></div>
+  <p class="sub">Әр аудан — 8 тапсырма. Келесі аудан алдыңғысының 5 тапсырмасы орындалғанда ашылады (мұғалім баптаулардан бәрін ашып қоя алады).</p>
+  <div id="distList"></div>
+</section>
+
+<section id="play" class="screen">
+  <div class="bar"><button class="back" data-go="map">← Карта</button><h2 id="pTitle"></h2><span class="tag amber" id="pDist"></span><span class="tag violet" id="pType"></span></div>
+  <div class="card brief"><span class="who">⚡</span><div><b>Тапсырма</b><span id="pBrief"></span></div></div>
+  <div class="card formula" id="pFormula"></div>
+  <div id="pBody"></div>
+</section>
+
+<section id="trainer" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Кесте тренажері</h2><span class="chip">серия <b id="trStreak">0</b></span><span class="chip amber">рекорд <b id="trBest">0</b></span></div>
+  <p class="sub">Шексіз жаттығу: кездейсоқ өрнек, кездейсоқ белгілеу. F бағанын толтыр. Қатесіз шешсең — серия өседі.</p>
+  <div class="seg" id="trLvl" style="margin-bottom:12px"></div>
+  <div id="trBody"></div>
+</section>
+
+<section id="race" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Белгілер жарысы</h2><span class="chip amber">рекорд <b id="rcBest">0</b></span></div>
+  <p class="sub">60 секунд. Экранда белгі шығады — математикалық, техникалық, бағдарламалау тілінде, сөзбен немесе ГОСТ/ANSI сызба белгісімен. Қай амал екенін тап!</p>
+  <div id="rcBody"></div>
+</section>
+
+<section id="lab" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Зертхана</h2>
+    <div class="seg" id="labVars"></div></div>
+  <p class="sub">Кез келген сызба құрастыр — ойын оның ақиқат кестесін және формуласын бес түрлі белгілеумен өзі жазады.</p>
+  <div id="labBody"></div>
+</section>
+
+<section id="codex" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Анықтамалық</h2></div>
+  <div id="cxBody"></div>
+</section>
+
+<section id="quiz" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Сынақ</h2><span class="chip" id="qzProg"></span></div>
+  <div id="qzBody"></div>
+</section>
+
+<section id="settings" class="screen">
+  <div class="bar"><button class="back" data-go="home">← Басты бет</button><h2>Баптаулар</h2></div>
+  <div class="card set" id="setBody"></div>
+</section>
+</main>
+<div class="modal" id="modal"><div class="card mcard" id="mcard"></div></div>
+<div class="toast" id="toast"></div>
+<script src="assets/logic.js?v=1"></script>
+<script src="assets/board.js?v=1"></script>
+<script src="data/levels.js?v=1"></script>
+<script src="data/questions.js?v=1"></script>
+<script src="assets/game.js?v=1"></script>
+</body>
+</html>
