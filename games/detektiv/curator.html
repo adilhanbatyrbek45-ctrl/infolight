@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Детектив-Light — куратор беті</title>
+<link href="https://fonts.googleapis.com/css2?family=PT+Mono&family=Unbounded:wght@600;800;900&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🧑‍🏫%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css?v=4">
+<style>
+.app{max-width:1100px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-family:var(--display);font-size:12px;font-weight:800;cursor:pointer;user-select:none;background:var(--surface2);white-space:nowrap}
+.tbl tr:hover td{background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.tbl td.n{font-weight:700}
+.wrap{overflow-x:auto;margin-top:16px}
+.cells{display:grid;grid-template-columns:repeat(20,14px);gap:2px}
+.cells i{width:14px;height:14px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
+.cells i.s{background:color-mix(in srgb,var(--green) 55%,var(--surface))}
+.cells i.f{background:var(--green)}
+.cells i.p{background:color-mix(in srgb,var(--gold) 55%,var(--surface))}
+.lowacc{color:var(--red);font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+textarea.paste{width:100%;min-height:120px;font:14px/1.4 var(--type);padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+pre.gs{white-space:pre-wrap;font-size:13px}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="topline"><span class="who">🧑‍🏫 Детектив-Light · куратор</span><a class="tbtn" href="index.html">← Ойынға</a></div>
+  <h2 class="h2">Оқушылар нәтижесі</h2>
+  <p class="muted" style="margin-top:0">Оқушы ойындағы «Куратор» батырмасынан <b>DL1.</b> деп басталатын кодты көшіріп жібереді. Кодтарды төменге қой (бірнешеуін бірден, кез келген мәтінмен араласқан болса да болады). Деректер тек осы браузерде сақталады.</p>
+  <textarea class="paste" id="paste" placeholder="DL1.eyJ2IjoxLCJuIjoi…"></textarea>
+  <div class="row" style="justify-content:flex-start">
+    <button class="btn primary" id="add">Кодтарды қосу</button>
+    <button class="btn" id="csv">⬇️ CSV (Excel)</button>
+    <button class="btn" id="clear">Тізімді тазалау</button>
+  </div>
+  <div class="stats-row" id="sum" style="margin-top:14px"></div>
+  <div class="wrap"><table class="tbl" id="tbl"></table></div>
+  <div class="legend">
+    <span><i style="background:color-mix(in srgb,var(--gold) 55%,var(--surface))"></i>ойнады</span>
+    <span><i style="background:color-mix(in srgb,var(--green) 55%,var(--surface))"></i>қысқа іс ашылды</span>
+    <span><i style="background:var(--green)"></i>екі нұсқа да ашылды</span>
+  </div>
+
+  <details class="blk" style="margin-top:28px"><summary><h3 class="h3" style="margin:0">⚙️ Нәтижелерді Google кестеге автоматты жинау (міндетті емес)</h3></summary>
+    <ol>
+      <li>Жаңа Google кесте аш → <b>Кеңейтімдер → Apps Script</b>.</li>
+      <li>Төмендегі кодты қой да, сақта.</li>
+      <li><b>Deploy → New deployment → Web app</b>. «Execute as: Me», «Who has access: Anyone». URL-ын көшір.</li>
+      <li>Сол URL-ды <code>data/catalog.js</code> файлындағы <code>window.SHEET_URL = ''</code> жолына қой.</li>
+    </ol>
+    <pre class="code gs">function doPost(e) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var d = JSON.parse(e.postData.contents);
+  if (sh.getLastRow() === 0) sh.appendRow(['Уақыт','Есім','Топ','Түрі','Блок','Нұсқа','Нәтиже','Дұрыс','Қате','%','XP','Атақ']);
+  sh.appendRow([new Date(), d.name, d.group, d.k, d.block || d.scope, d.m || d.n, d.res || '', d.c, d.w, d.pct || '', d.xp, d.rank]);
+  return ContentService.createTextOutput('ok');
+}</pre>
+  </details>
+</main>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="data/catalog.js?v=4"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const RANKS = [[0,'Стажер'],[60,'Кіші тергеуші'],[200,'Тергеуші'],[450,'Аға тергеуші'],[800,'Детектив'],[1300,'Бас детектив'],[2000,'Бас комиссар']];
+const rankOf = xp => RANKS.filter(r => xp >= r[0]).pop()[1];
+const KEY = 'detektiv-light-curator-v1';
+let L = []; try{ L = JSON.parse(localStorage.getItem(KEY) || '[]'); }catch(e){}
+let sortK = 'xp', sortD = -1;
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(L)); }catch(e){} }
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
+function decode(code){
+  const b = code.slice(4).replace(/-/g,'+').replace(/_/g,'/');
+  return JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
+}
+$('#add').onclick = () => {
+  const codes = ($('#paste').value.match(/DL1\.[A-Za-z0-9_-]+/g) || []);
+  let ok = 0, bad = 0;
+  codes.forEach(c => {
+    try{
+      const d = decode(c); if(!d || d.v !== 1 || !d.n) throw 0;
+      const id = (d.n + '|' + (d.g || '')).toLowerCase();
+      const i = L.findIndex(x => x.id === id);
+      if(i >= 0){ if(L[i].t <= d.t) L[i] = Object.assign(d, {id}); } else L.push(Object.assign(d, {id}));
+      ok++;
+    }catch(e){ bad++; }
+  });
+  save(); render(); $('#paste').value = '';
+  toast(codes.length ? 'Қосылды: '+ok+(bad ? ', қате код: '+bad : '') : 'DL1. кодтары табылмады');
+};
+$('#clear').onclick = () => { if(confirm('Тізімді толық тазалайсың ба?')){ L = []; save(); render(); } };
+const solved = d => d.b.reduce((n,x) => n + x[1] + x[2], 0);
+const ago = t => { const d = Math.floor((Date.now() - t)/864e5); return d <= 0 ? 'бүгін' : d === 1 ? 'кеше' : d+' күн бұрын'; };
+const COLS = [
+  ['n','Есім', d => esc(d.n)], ['g','Топ', d => esc(d.g || '—')], ['xp','XP / атақ', d => d.xp+' · '+rankOf(d.xp)],
+  ['sv','Ашылған істер', d => solved(d)+' / 40'], ['a','Дәлдік', d => '<span class="'+(d.a < 60 ? 'lowacc' : '')+'">'+d.a+'%</span> <small class="muted">('+d.q+')</small>'],
+  ['e','ҰБТ-аралас', d => d.e ? d.e[0]+'% <small class="muted">('+d.e[1]+')</small>' : '—'],
+  ['m','Қателер', d => d.m+' <small class="muted">/ меңг. '+d.ms+'</small>'], ['blk','Блоктар 1–20', d => cells(d)], ['t','Код уақыты', d => ago(d.t)]
+];
+const KV = {n:d => d.n.toLowerCase(), g:d => (d.g||'').toLowerCase(), xp:d => d.xp, sv:solved, a:d => d.a, e:d => d.e ? d.e[0] : -1, m:d => d.m, blk:solved, t:d => d.t};
+function cells(d){
+  const by = {}; d.b.forEach(x => by[x[0]] = x);
+  return '<div class="cells">'+CATALOG.map(c => { const x = by[c.id]; const cl = !x ? '' : x[1] && x[2] ? 'f' : x[1] || x[2] ? 's' : 'p';
+    return '<i class="'+cl+'" title="'+pad(c.id)+' · '+esc(c.title)+(x && x[3] >= 0 ? ' · '+x[3]+'%' : '')+'"></i>'; }).join('')+'</div>';
+}
+function render(){
+  const arr = L.slice().sort((a,b) => { const x = KV[sortK](a), y = KV[sortK](b); return (x > y ? 1 : x < y ? -1 : 0) * sortD; });
+  $('#sum').innerHTML = '<span class="chip">👥 Оқушылар: <b>'+L.length+'</b></span>'
+    + (L.length ? '<span class="chip">🎯 Орташа дәлдік: <b>'+Math.round(L.reduce((s,d) => s + d.a, 0)/L.length)+'%</b></span>' : '');
+  $('#tbl').innerHTML = L.length
+    ? '<thead><tr>'+COLS.map(c => '<th data-k="'+c[0]+'">'+c[1]+(sortK === c[0] ? (sortD > 0 ? ' ▲' : ' ▼') : '')+'</th>').join('')+'</tr></thead><tbody>'
+      + arr.map(d => '<tr data-id="'+esc(d.id)+'">'+COLS.map(c => '<td class="'+(c[0] === 'n' ? 'n' : '')+'">'+c[2](d)+'</td>').join('')+'</tr>').join('')+'</tbody>'
+    : '<tbody><tr><td class="muted">Әзірге оқушы жоқ. Кодтарды жоғарыға қой.</td></tr></tbody>';
+  document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => { const k = th.dataset.k; if(sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'n' || k === 'g' ? 1 : -1; } render(); });
+  document.querySelectorAll('#tbl tbody tr[data-id]').forEach(tr => tr.onclick = () => detail(L.find(x => x.id === tr.dataset.id)));
+}
+function detail(d){
+  const by = {}; d.b.forEach(x => by[x[0]] = x);
+  $('#sheet').innerHTML = '<h2 class="h2">'+esc(d.n)+'</h2><p class="muted" style="margin-top:0">'+esc(d.g || '')+' · '+rankOf(d.xp)+' · '+d.xp+' XP · 🔥 '+d.s+' күн · марапат: '+d.h+'/16</p>'
+    + '<div class="bars">'+CATALOG.map(c => { const x = by[c.id];
+      return '<div class="brow"><span class="bl">'+c.icon+' '+pad(c.id)+' · '+esc(c.title)+'</span>'
+        + (x && x[3] >= 0 ? '<span class="bt"><span class="bf '+(x[3] >= 80 ? 'g' : x[3] < 60 ? 'r' : '')+'" style="width:'+x[3]+'%"></span></span><span class="bv">'+x[3]+'% '+(x[1] ? '⚡' : '')+(x[2] ? '📚' : '')+'</span>'
+                         : '<span></span><span class="bv muted">—</span>')+'</div>'; }).join('')+'</div>'
+    + (d.le ? '<p class="muted">Соңғы ҰБТ-аралас: '+d.le[0]+'% ('+d.le[1]+' сұрақ), '+ago(d.le[2])+'.</p>' : '')
+    + '<div class="row"><button class="btn primary" id="cl">Жабу</button><button class="btn danger" id="del">Тізімнен өшіру</button></div>';
+  $('#modal').classList.add('show');
+  $('#cl').onclick = () => $('#modal').classList.remove('show');
+  $('#del').onclick = () => { L = L.filter(x => x !== d); save(); render(); $('#modal').classList.remove('show'); };
+}
+$('#modal').onclick = e => { if(e.target.id === 'modal') $('#modal').classList.remove('show'); };
+$('#csv').onclick = () => {
+  const head = ['Есім','Топ','XP','Атақ','Ашылған істер','Дәлдік %','Жауаптар','ҰБТ-аралас үздік %','Қателер папкасы','Меңгерілген','Код уақыты'].concat(CATALOG.map(c => 'Блок '+pad(c.id)+' %'));
+  const rows = L.map(d => { const by = {}; d.b.forEach(x => by[x[0]] = x);
+    return [d.n, d.g || '', d.xp, rankOf(d.xp), solved(d), d.a, d.q, d.e ? d.e[0] : '', d.m, d.ms, new Date(d.t).toLocaleString('kk-KZ')].concat(CATALOG.map(c => by[c.id] && by[c.id][3] >= 0 ? by[c.id][3] : '')); });
+  const csv = '﻿' + [head].concat(rows).map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); a.download = 'detektiv-light-natizheler.csv'; a.click();
+};
+render();
+</script>
+</body>
+</html>

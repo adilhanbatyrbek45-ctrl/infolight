@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Детектив-Light — информатика детективі, ҰБТ-ға дайындық</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Mono&family=Unbounded:wght@600;800;900&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🕵️%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script src="../../assets/il-bar.js" data-game="detektiv" data-pos="bl"></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="oyuPat" width="48" height="24" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M24 22 V14 C24 7 17 3.5 12.5 6 C8.6 8.2 9.6 13.4 13.6 12.8 C16 12.4 16 9.3 13.8 9.3"/>
+        <path d="M24 14 C24 7 31 3.5 35.5 6 C39.4 8.2 38.4 13.4 34.4 12.8 C32 12.4 32 9.3 34.2 9.3"/>
+        <path d="M0 16 L3 13 L6 16 L3 19 Z M42 16 L45 13 L48 16 L45 19 Z"/>
+      </g>
+    </pattern>
+  </defs>
+</svg>
+
+<main class="app">
+  <!-- Бастапқы бет -->
+  <section id="start" class="screen active">
+    <div class="folder" data-tab="DETECTIVE-LIGHT">
+      <span class="stamp">ҚҰПИЯ</span>
+      <p class="typed muted" style="margin:0">Инфолактика қаласы. 5 ай, 20 іс, бір тергеуші</p>
+      <h1 class="title">Детектив-<span class="lite">Light</span></h1>
+      <p class="lead">Информатика бойынша ҰБТ-ға дайындық. Әр апталық тақырып — жеке қылмыстық іс. Әр істің екі нұсқасы бар: қысқа іс және үлкен тергеу. Ал қателер папкасы мен ҰБТ-аралас емтихан білімді бекітеді.</p>
+      <svg class="oyu" aria-hidden="true"><rect width="100%" height="24" fill="url(#oyuPat)"/></svg>
+      <div class="fields"><label class="field"><span>Тергеушінің есімі</span><input id="nameInput" maxlength="24" placeholder="Мысалы, Айгерім" autocomplete="off"></label><label class="field"><span>Топ / сынып <small class="muted">(міндетті емес)</small></span><input id="groupInput" maxlength="30" placeholder="Мысалы, 11А" autocomplete="off"></label></div>
+      <div class="row" style="justify-content:flex-start">
+        <button class="btn primary big" id="enterBtn">Тергеуді бастау</button>
+        <button class="btn" id="rulesBtn">Қалай ойнау керек?</button>
+      </div>
+      <p class="start-meta muted" id="startMeta"></p>
+    </div>
+  </section>
+
+  <!-- Істер картасы -->
+  <section id="map" class="screen">
+    <div class="topline"><span class="who" id="mapWho"></span><span><a class="tbtn" href="curator.html">Куратор беті</a> <button class="tbtn" id="mapRules">Ережелер</button></span></div>
+    <div id="mapDash"></div>
+    <h2 class="h2" style="margin-top:22px">Істер мұрағаты</h2>
+    <p class="muted" style="margin-top:0">Оқу жоспарының әр аптасы — бір іс. Кез келгенінен баста.</p>
+    <div class="stats-row" id="mapStats"></div>
+    <div id="mapList"></div>
+  </section>
+
+  <!-- Іс папкасы -->
+  <section id="block" class="screen">
+    <header class="bar"><button class="btn sm" id="blockBack">← Мұрағат</button><span class="chip" id="blockNo"></span></header>
+    <h2 class="h2" id="blockTitle"></h2>
+    <div class="toplist" id="blockTopics"></div>
+    <div id="blockModes"></div>
+    <p class="muted" id="blockNote" style="font-size:14px"></p>
+  </section>
+
+  <!-- Кіріспе -->
+  <section id="cut" class="screen">
+    <div class="cut">
+      <div class="cut-who" id="cutWho"></div>
+      <p class="cut-text" id="cutText" aria-live="polite"></p>
+      <div class="cut-foot">
+        <span class="muted typed" id="cutStep"></span>
+        <div class="row" style="margin:0">
+          <button class="btn sm" id="cutSkip">Өткізіп жіберу</button>
+          <button class="btn primary" id="cutNext">Әрі қарай</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Іс тақтасы -->
+  <section id="hub" class="screen">
+    <div class="clock">
+      <div class="clock-top">
+        <span class="clock-time" id="clockTime">23:00</span>
+        <span class="muted" id="clockLeft"></span>
+      </div>
+      <div class="track"><div class="track-fill" id="clockFill"></div></div>
+      <span class="muted" id="qProg" style="font-size:14px"></span>
+    </div>
+    <div class="bar">
+      <h2 class="h2" style="margin:0" id="hubTitle"></h2>
+      <span class="chip">📌 <b id="hubClues">0</b></span>
+    </div>
+    <button class="case-card" id="toScene">
+      <span class="case-ic" id="sceneIc">🔎</span>
+      <span><strong>Оқиға орны</strong><span class="muted"><span id="scenePlace"></span>. Зерттелді: <b id="sceneProg">0/5</b></span></span>
+    </button>
+    <h3 class="h3">Күдіктілер</h3>
+    <div class="sgrid" id="suspects"></div>
+    <div class="actions">
+      <button class="btn" id="toBoard">📌 Дәлелдер тақтасы</button>
+      <button class="btn danger" id="toAccuse">⚖️ Айыптау</button>
+    </div>
+    <p class="hint-t muted" id="accuseHint"></p>
+    <div class="row"><button class="btn sm" id="callHelper"></button><button class="btn sm" id="quitCase">🚪 Істен шығу</button></div>
+  </section>
+
+  <!-- Оқиға орны -->
+  <section id="scene" class="screen">
+    <header class="bar"><button class="btn sm" id="sceneBack">← Іс тақтасына</button><span class="chip" id="sceneClock">🕐</span></header>
+    <h2 class="h2" id="sceneTitle">Оқиға орны</h2>
+    <p class="scene-cap" id="sceneCap"></p>
+    <div class="scene-grid" id="sceneGrid"></div>
+    <div id="scenePanel" style="margin-top:16px"></div>
+  </section>
+
+  <!-- Жауап алу -->
+  <section id="interro" class="screen">
+    <header class="bar"><button class="btn sm" id="interroBack">← Іс тақтасына</button><span class="chip" id="interroClock">🕐</span></header>
+    <div class="suspect-head">
+      <div class="portrait" id="iPortrait"></div>
+      <div><strong id="iName"></strong><span class="muted" id="iRole"></span></div>
+    </div>
+    <div class="bubble" id="iBubble"></div>
+    <div class="qcard">
+      <div class="qmeta"><span id="iProg"></span><span id="iClues"></span></div>
+      <p class="qtext" id="iQ"></p>
+      <div id="iCode"></div>
+      <div class="opts" id="iOpts"></div>
+    </div>
+    <div class="tools"><button class="btn sm" id="iHint"></button></div>
+    <div class="fb" id="iFb" aria-live="polite">
+      <h3 id="iFbT"></h3>
+      <p id="iFbE"></p>
+      <p class="react" id="iFbR"></p>
+      <div class="newclue" id="iNew"></div>
+      <div class="row" style="justify-content:flex-start"><button class="btn primary" id="iNext">Келесі сұрақ</button></div>
+    </div>
+  </section>
+
+  <!-- Дәлелдер -->
+  <section id="board" class="screen">
+    <header class="bar"><button class="btn sm" id="boardBack">← Іс тақтасына</button><span class="chip">📌 <b id="boardCount">0</b></span></header>
+    <h2 class="h2">Дәлелдер тақтасы</h2>
+    <p class="muted" style="margin-top:0">Барлық табылған айғақтар. Қайсысы ақтайды, қайсысы әшкерелейді — өзің шеш.</p>
+    <div id="boardList"></div>
+  </section>
+
+  <!-- Айыптау -->
+  <section id="accuse" class="screen">
+    <header class="bar"><button class="btn sm" id="accuseBack">← Іс тақтасына</button><span class="chip" id="accuseClock">🕐</span></header>
+    <h2 class="h2">Айыптау</h2>
+    <p class="muted" style="margin-top:0">1. Қылмыскерді таңда. 2. Оны әшкерелейтін дәл 2 дәлелді таңда. Қате айып істі құлатады!</p>
+    <h3 class="h3">Қылмыскер</h3>
+    <div class="pick" id="pickSuspect"></div>
+    <h3 class="h3">Дәлелдер (<span id="evCount">0</span>/2)</h3>
+    <div class="evlist" id="pickEv"></div>
+    <div class="row"><button class="btn danger big" id="accuseGo" disabled>⚖️ Айыптау!</button></div>
+  </section>
+
+  <!-- Соңы -->
+  <section id="end" class="screen"><div id="endBox"></div></section>
+
+  <!-- Жаттығу / емтихан -->
+  <section id="drill" class="screen">
+    <header class="bar"><button class="btn sm" id="drillBack">← Шығу</button><span class="chip" id="drillChip"></span></header>
+    <h2 class="h2" id="drillTitle"></h2>
+    <div class="clock" id="drillClock">
+      <div class="clock-top"><span class="clock-time" id="dTime">00:00</span><span class="muted">Жауаптар соңында ашылады</span></div>
+      <div class="track"><div class="track-fill" id="dTimeFill"></div></div>
+    </div>
+    <div class="track thin"><div class="track-fill" id="dTrack"></div></div>
+    <div class="qcard">
+      <div class="qmeta"><span id="dProg"></span><span id="dSrc"></span></div>
+      <p class="qtext" id="dQ"></p>
+      <div id="dCode"></div>
+      <div class="opts" id="dOpts"></div>
+    </div>
+    <div class="fb" id="dFb" aria-live="polite">
+      <h3 id="dFbT"></h3>
+      <p id="dFbE"></p>
+      <div class="row" style="justify-content:flex-start"><button class="btn primary" id="dNext">Келесі сұрақ</button></div>
+    </div>
+    <div class="row"><button class="btn sm" id="dFinish">Аяқтау</button></div>
+  </section>
+  <section id="dres" class="screen"><div id="dresBox"></div></section>
+
+  <!-- Қателер папкасы -->
+  <section id="mis" class="screen">
+    <header class="bar"><button class="btn sm" id="misBack">← Мұрағат</button></header>
+    <div id="misBox"></div>
+  </section>
+
+  <!-- Профиль -->
+  <section id="prof" class="screen">
+    <header class="bar"><button class="btn sm" id="profBack">← Мұрағат</button></header>
+    <div id="profBox"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data/catalog.js?v=4"></script>
+<script src="assets/engine.js?v=4"></script>
+<script src="assets/learn.js?v=4"></script>
+<script>bootApp();</script>
+</body>
+</html>
