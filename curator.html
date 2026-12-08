@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InfoLight — куратор</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/il.css?v=1">
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mist);cursor:pointer;position:sticky;top:0;background:rgba(7,26,32,.96)}
+.tbl tr:hover td{background:rgba(95,227,191,.05)}
+.wrapt{overflow:auto;max-height:70vh;padding:6px}
+textarea{width:100%;min-height:120px;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:13px;color:var(--ice);padding:12px;font:12px var(--mono);resize:vertical}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:16px 0}
+.kpi{padding:14px}.kpi b{display:block;font:800 28px var(--mono);color:var(--amber)}.kpi span{color:var(--mist);font-size:13px}
+.err{color:var(--coral);font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="index.html"><span class="mk">iL</span><span>Info<em>Light</em></span></a><span class="sp"></span><a class="btn sm" href="index.html">← Платформа</a></header>
+<main>
+  <h2 style="margin-top:28px">Сынып нәтижелері</h2>
+  <p class="sub">Оқушылардың InfoLight кодтарын (IL1. деп басталады) қой — әрқайсысы жаңа жолдан. Деректер тек осы браузерде сақталады.</p>
+  <div class="card" style="padding:16px">
+    <textarea id="codes" placeholder="IL1.eyJuIjoi..."></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary sm" id="add">Қосу</button><button class="btn sm" id="csv">CSV жүктеу</button><button class="btn sm" id="clr">Тазалау</button></div>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="kpis" id="kpi"></div>
+  <div class="card wrapt"><table class="tbl" id="tbl"></table></div>
+</main>
+<script src="assets/il.js?v=1"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='infolight-curator-v1';let R=[];try{R=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R))}catch(e){}};
+const gv=(r,g,k)=>r.gs&&r.gs[g]?r.gs[g][k]:'';
+const COLS=[['n','Аты',r=>r.n],['g','Сынып',r=>r.g],['r','Дәреже',r=>r.r],['pts','Ұпай',r=>r.pts],
+ ['dx','🕵️ XP',r=>gv(r,'detektiv','xp')],['ds','🕵️ іс /20',r=>gv(r,'detektiv','solved')],['da','🕵️ дәлдік %',r=>gv(r,'detektiv','acc')],
+ ['ls','⚡ ★ /120',r=>gv(r,'logika','stars')],['ll','⚡ тапсырма /40',r=>gv(r,'logika','lv')],
+ ['ps','🖥️ ★',r=>gv(r,'pc','stars')],['pr','🖥️ жөндеу',r=>gv(r,'pc','rep')],
+ ['al','🧵 тапсырыс /36',r=>gv(r,'atelier','lv')],['ab','🧵 баг',r=>gv(r,'atelier','bug')],['ae','🧵 емтихан /25',r=>gv(r,'atelier','ex')],
+ ['kw','🐫 жеңіс',r=>gv(r,'algoritm','wins')],['db','🏃 үздік',r=>gv(r,'dalarun','best')],['d','Күні',r=>r.d]];
+let sk='pts',sd=-1;
+function draw(){
+  const val=(r,k)=>{const c=COLS.find(c=>c[0]===k);const v=c[2](r);return v===''||v==null?-1:v};
+  const rows=R.slice().sort((a,b)=>{const x=val(a,sk),y=val(b,sk);return (x>y?1:x<y?-1:0)*sd});
+  $('#tbl').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}">${c[1]}${sk===c[0]?(sd<0?' ▾':' ▴'):''}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+COLS.map(c=>`<td>${esc(c[2](r)===''?'—':c[2](r))}</td>`).join('')+'</tr>').join('');
+  document.querySelectorAll('#tbl th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sd=sk===k?-sd:-1;sk=k;draw()});
+  const n=R.length,avg=f=>n?Math.round(R.reduce((a,r)=>a+(+f(r)||0),0)/n*10)/10:0,cnt=g=>R.filter(r=>r.gs&&r.gs[g]).length;
+  $('#kpi').innerHTML=[[n,'оқушы'],[avg(r=>r.pts),'орташа ұпай']].concat(IL.GAMES.map(g=>[cnt(g.id)+'/'+n,g.ic+' '+g.t+' ойнады'])).map(([v,l])=>`<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+$('#add').onclick=()=>{const bad=[];$('#codes').value.split(/\s+/).filter(Boolean).forEach(c=>{try{const d=IL.parse(c);const i=R.findIndex(r=>r.n===d.n&&r.g===d.g);if(i>=0)R[i]=d;else R.push(d)}catch(e){bad.push(c.slice(0,14)+'…')}});$('#err').textContent=bad.length?'Оқылмаған кодтар: '+bad.join(', '):'';$('#codes').value='';save();draw()};
+$('#clr').onclick=()=>{if(confirm('Тізімді тазалау?')){R=[];save();draw()}};
+$('#csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const csv='﻿'+COLS.map(c=>q(c[1])).join(',')+'\n'+R.map(r=>COLS.map(c=>q(c[2](r))).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='infolight-synyp.csv';a.click()};
+draw();
+})();
+</script>
+</body>
+</html>

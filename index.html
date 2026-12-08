@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InfoLight — ҰБТ информатика ойын арқылы</title>
+<meta name="description" content="InfoLight: ҰБТ информатикаға дайындық платформасы. Детектив-Light, Логикалық электрик, ПК Шеберхана, Сайт Ательесі, Алгоритм керуені, Дала Run — бір жерде.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FFB547'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='900' font-size='28' text-anchor='middle' fill='%2317404E'%3EiL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/il.css?v=1">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#"><span class="mk">iL</span><span>Info<em>Light</em></span></a>
+  <nav class="nav"><a href="#games">Ойындар</a><a href="#map">Тақырыптар</a><a href="#teach">Мұғалімге</a></nav>
+  <span class="sp"></span>
+  <span class="chip hm" id="tRank"></span><span class="chip amber" id="tPts"></span>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <span class="eyebrow">ҰБТ · Информатика · Ойын арқылы</span>
+      <div class="word">Info<em>Light</em></div>
+      <p class="lead">Информатиканың барлық тақырыбы — алты ойында. Іс аш, компьютер жина, сайт тік, керуен бастап, жолмен жүгір. Прогресің бір жерге жиналып, ортақ дәрежеге айналады.</p>
+      <div class="cta"><a class="btn primary" href="#games">Ойындарды көру</a><a class="btn" href="#map">Тақырып картасы</a></div>
+      <div class="card cont" id="cont" hidden></div>
+    </div>
+    <div class="orb" aria-hidden="true">
+      <div class="ring r2"></div><div class="ring r1"></div>
+      <div class="orbit" id="orb1"></div><div class="orbit o2" id="orb2"></div>
+      <div class="core">iL</div>
+    </div>
+  </div>
+
+  <section class="card me" id="me">
+    <span class="rk" id="mRk">1</span>
+    <div>
+      <div class="nm"><input id="pName" placeholder="Аты-жөнің" maxlength="60" autocomplete="name"><input id="pGroup" placeholder="Сынып" maxlength="20" style="width:110px"><span class="chip" id="mRank"></span></div>
+      <div class="bar"><i id="mBar"></i></div><small class="muted" style="color:var(--mist)" id="mNext"></small>
+      <div class="gbars" id="gbars"></div>
+    </div>
+    <div class="pts"><span id="mPts">0</span><small>ортақ ұпай</small></div>
+  </section>
+
+  <section class="blk" id="games">
+    <span class="eyebrow">Алты ойын</span><h2>Ойындар</h2>
+    <p class="sub">Әр ойын — бөлек әлем, бірақ профиль ортақ. Ойын ішіндегі «InfoLight» батырмасы осында қайтарады.</p>
+    <div class="games" id="gGrid"></div>
+  </section>
+
+  <section class="blk" id="map">
+    <span class="eyebrow">5 айлық оқу жоспары</span><h2>Тақырып картасы</h2>
+    <p class="sub">ҰБТ информатиканың 20 тақырыбы және оларды қай ойында өтуге болатыны. Белгішені бас — ойын ашылады.</p>
+    <div class="months" id="months"></div>
+  </section>
+
+  <section class="blk" id="teach">
+    <span class="eyebrow">Мұғалімге</span><h2>Сыныппен жұмыс</h2>
+    <p class="sub">Оқушы төмендегі кодты көшіріп жібереді — сіз барлық ойын бойынша нәтижесін бір кестеде көресіз.</p>
+    <div class="teach">
+      <a class="card tc" href="curator.html"><span class="ic">📋</span><b>InfoLight куратор</b><small>Барлық ойын бойынша сынып кестесі, CSV</small></a>
+      <a class="card tc" href="games/detektiv/curator.html"><span class="ic">🕵️</span><b>Детектив-Light куратор</b><small>Тақырыптар бойынша толық талдау</small></a>
+      <a class="card tc" href="games/atelier/curator.html"><span class="ic">🧵</span><b>Ательесі куратор</b><small>HTML/CSS: тапсырыс, баг, емтихан</small></a>
+      <a class="card tc" href="games/atelier/print.html"><span class="ic">🖨️</span><b>Жұмыс парағы</b><small>HTML/CSS тапсырмаларын басып шығару</small></a>
+    </div>
+    <div class="card" style="padding:18px;margin-top:14px">
+      <b>Менің InfoLight кодым</b> <small style="color:var(--mist)">— мұғаліміңе жібер</small>
+      <div class="codebox" id="code"></div>
+      <button class="btn primary sm" id="copy">Кодты көшіру</button>
+    </div>
+  </section>
+
+  <footer><span>InfoLight · ҰБТ информатикаға дайындық · JUZ40</span><span>Прогресс осы браузерде сақталады</span></footer>
+</main>
+<div class="toast" id="toast"></div>
+<script src="games/detektiv/data/catalog.js"></script>
+<script src="assets/il.js?v=1"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const G=IL.GAMES,byId=Object.fromEntries(G.map(g=>[g.id,g]));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+/* орбитадағы ойындар */
+[['#orb1',G.slice(0,3)],['#orb2',G.slice(3)]].forEach(([s,list])=>{$(s).innerHTML=list.map((g,i)=>{const a=i/list.length*Math.PI*2-Math.PI/2;return `<a class="planet" href="games/${g.id}/index.html" title="${g.t}" style="left:${50+50*Math.cos(a)}%;top:${50+50*Math.sin(a)}%">${g.ic}</a>`}).join('')});
+function draw(){
+  const A=IL.readAll(),p=A.profile;
+  $('#tRank').innerHTML='🏅 <b>'+A.rank+'</b>';$('#tPts').innerHTML='<b>'+A.pts+'</b> ұпай';
+  $('#mRk').textContent=A.ri+1;$('#mRank').innerHTML='<b>'+A.rank+'</b>';$('#mPts').textContent=A.pts;
+  $('#mBar').style.width=(A.next?(A.pts-A.prev)/(A.next[0]-A.prev)*100:100)+'%';
+  $('#mNext').textContent=A.next?'«'+A.next[1]+'» дәрежесіне тағы '+(A.next[0]-A.pts)+' ұпай':'Ең жоғары дәреже!';
+  if(document.activeElement!==$('#pName'))$('#pName').value=p.name||'';
+  if(document.activeElement!==$('#pGroup'))$('#pGroup').value=p.group||'';
+  $('#gbars').innerHTML=G.map(g=>{const s=A.games[g.id];return `<div class="gbar">${g.ic} ${g.t.split(' ')[0]}<div class="bar"><i style="width:${s?Math.max(3,s.pct*100):0}%;background:${g.c}"></i></div></div>`}).join('');
+  $('#gGrid').innerHTML=G.map(g=>{const s=A.games[g.id];return `<a class="g" href="games/${g.id}/index.html" style="--glow:${g.c}"><div class="hd"><span class="ic" style="background:${g.c}26">${g.ic}</span><div><span class="k">${g.kind} · ${g.blocks}-блок</span><h3>${g.t}</h3></div></div><p>${g.d}</p>${s?`<div class="bar"><i style="width:${Math.max(3,s.pct*100)}%;background:${g.c}"></i></div>`:''}<div class="ft"><span>${s?s.line:'әлі ойналмаған'}</span><span class="go">${s?'Жалғастыру':'Бастау'} →</span></div></a>`}).join('');
+  const last=p.last&&byId[p.last.g];
+  if(last){const s=A.games[last.id];$('#cont').hidden=false;$('#cont').innerHTML=`<span class="ic" style="background:${last.c}26">${last.ic}</span><div><small>Соңғы ойын</small><b>${last.t}</b>${s?'<small>'+s.line.replace(/<[^>]+>/g,'')+'</small>':''}</div><a class="btn primary sm" href="games/${last.id}/index.html">Жалғастыру →</a>`}
+  $('#code').textContent=IL.code();
+}
+['#pName','#pGroup'].forEach(s=>$(s).addEventListener('input',()=>{const p=IL.profile();p.name=$('#pName').value.trim();p.group=$('#pGroup').value.trim();IL.saveProfile(p);
+  /* атты ойындарға да жазу (бос болса) */
+  [['infolaktika-buro-v1',1],['atelier-v1',1],['algoritm-keruen-v1',0]].forEach(([k,gr])=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o){o.name=p.name;if(gr)o.group=p.group;localStorage.setItem(k,JSON.stringify(o))}}catch(e){}});
+  $('#code').textContent=IL.code()}));
+$('#copy').onclick=()=>{if(!IL.profile().name){toast('Алдымен атыңды жаз');$('#pName').focus();return}const t=IL.code();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Код көшірілді'),()=>{const r=document.createRange();r.selectNodeContents($('#code'));getSelection().removeAllRanges();getSelection().addRange(r);toast('Белгіледім — Ctrl+C бас')})};
+/* тақырып картасы */
+const EXTRA={2:['logika'],3:['algoritm'],4:['algoritm'],5:['algoritm'],6:['algoritm'],7:['algoritm'],8:['algoritm'],10:['atelier','dalarun'],11:['atelier','dalarun'],12:['dalarun'],14:['pc']};
+const MN=['1-ай','2-ай','3-ай','4-ай','5-ай'];
+$('#months').innerHTML=[1,2,3,4,5].map(m=>`<div class="card mo"><h4>${MN[m-1]}</h4>${CATALOG.filter(c=>c.m===m).map(c=>`<div class="tp"><b>${c.icon} ${esc(c.title)}</b><div class="ch">${['detektiv'].concat(EXTRA[c.id]||[]).map(id=>`<a href="games/${id}/index.html" title="${byId[id].t}">${byId[id].ic}</a>`).join('')}</div></div>`).join('')}</div>`).join('');
+draw();window.addEventListener('focus',draw);window.addEventListener('storage',draw);
+})();
+</script>
+</body>
+</html>
