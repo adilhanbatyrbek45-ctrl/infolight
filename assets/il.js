@@ -4,6 +4,10 @@
 const R=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
 const GAMES=[
+ {id:'ipkeden',t:'IP-кеден',ic:'🛂',c:'#FF8A78',kind:'Сюжет · жаңа',blocks:'16',isNew:1,
+  d:'Желі шекарасындағы инспектор: құрылғылардың паспортын тексер, жалған IP-ді ұста, Спуферді тап. 7 ауысым, радар, тұрақ, тергеу. Кейіпкерлер қазақша сөйлейді.',
+  read(){const p=R('ip-keden-v1');if(!p)return null;const dn=Object.keys(p.day||{}).length,st=sum(p.day),op=sum(p.op);if(!dn&&!op&&!p.best)return null;
+   return {pts:st*20+op*10+Math.round((p.best||0)/10),pct:dn/7,line:'★ <b>'+st+'</b>/21 · ауысым: <b>'+dn+'</b>/7',sum:{stars:st,days:dn,ops:op,best:p.best||0}}}},
  {id:'detektiv',t:'Детектив-Light',ic:'🕵️',c:'#9C8CFF',kind:'Детектив',blocks:'1–20',
   d:'20 тергеу ісі — ҰБТ информатиканың барлық тақырыбы. Қателер папкасы, емтихан, жетістіктер, куратор.',
   read(){const p=R('infolaktika-buro-v1');if(!p)return null;

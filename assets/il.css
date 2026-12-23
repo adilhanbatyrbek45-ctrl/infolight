@@ -62,7 +62,7 @@ h2{font:800 clamp(28px,4vw,42px)/1.05 var(--disp);letter-spacing:-.03em;margin:8
 .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--mint),var(--amber))}
 .pts{font:800 40px/1 var(--mono);color:var(--amber);text-align:right}
 .pts small{display:block;font:600 11px var(--mono);letter-spacing:.14em;color:var(--mist);text-transform:uppercase;margin-top:6px}
-.gbars{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:16px}
+.gbars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:16px}
 .gbar{font-size:12px;color:var(--mist)}
 .gbar .bar{height:6px;margin:6px 0 0}
 
@@ -82,6 +82,10 @@ h2{font:800 clamp(28px,4vw,42px)/1.05 var(--disp);letter-spacing:-.03em;margin:8
 .g .go{font-weight:800;color:var(--amber)}
 .g .bar{height:5px;margin:0}
 .tag{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:6px 8px;border-radius:7px;background:rgba(95,227,191,.12);color:var(--mint);border:1px solid rgba(95,227,191,.25)}
+
+.g.wide{grid-column:1/-1;min-height:216px;padding-right:44%;background:linear-gradient(90deg,var(--panel) 45%,rgba(9,33,41,.35)),url(../games/ipkeden/cover.webp) right center/auto 100% no-repeat,var(--panel)}
+.g.wide h3{font-size:30px}.g.wide::after{display:none}
+@media (max-width:760px){.g.wide{padding:190px 22px 22px;background:linear-gradient(180deg,transparent 90px,var(--deep) 180px),url(../games/ipkeden/cover.webp) center top/auto 200px no-repeat,var(--deep)}}
 
 /* тақырып картасы */
 .months{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
