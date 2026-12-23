@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/il.css?v=1">
+<link rel="stylesheet" href="assets/il.css?v=2">
 <style>
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
@@ -33,7 +33,7 @@ textarea{width:100%;min-height:120px;background:rgba(0,0,0,.25);border:1px solid
   <div class="kpis" id="kpi"></div>
   <div class="card wrapt"><table class="tbl" id="tbl"></table></div>
 </main>
-<script src="assets/il.js?v=1"></script>
+<script src="assets/il.js?v=2"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -45,7 +45,7 @@ const COLS=[['n','Аты',r=>r.n],['g','Сынып',r=>r.g],['r','Дәреже',
  ['ls','⚡ ★ /120',r=>gv(r,'logika','stars')],['ll','⚡ тапсырма /40',r=>gv(r,'logika','lv')],
  ['ps','🖥️ ★',r=>gv(r,'pc','stars')],['pr','🖥️ жөндеу',r=>gv(r,'pc','rep')],
  ['al','🧵 тапсырыс /36',r=>gv(r,'atelier','lv')],['ab','🧵 баг',r=>gv(r,'atelier','bug')],['ae','🧵 емтихан /25',r=>gv(r,'atelier','ex')],
- ['kw','🐫 жеңіс',r=>gv(r,'algoritm','wins')],['db','🏃 үздік',r=>gv(r,'dalarun','best')],['d','Күні',r=>r.d]];
+ ['kw','🐫 жеңіс',r=>gv(r,'algoritm','wins')],['db','🏃 үздік',r=>gv(r,'dalarun','best')],['is','🛂 ★ /21',r=>gv(r,'ipkeden','stars')],['id','🛂 ауысым /7',r=>gv(r,'ipkeden','days')],['ib','🛂 рекорд',r=>gv(r,'ipkeden','best')],['d','Күні',r=>r.d]];
 let sk='pts',sd=-1;
 function draw(){
   const val=(r,k)=>{const c=COLS.find(c=>c[0]===k);const v=c[2](r);return v===''||v==null?-1:v};
