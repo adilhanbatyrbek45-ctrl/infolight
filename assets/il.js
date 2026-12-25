@@ -4,7 +4,11 @@
 const R=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
 const GAMES=[
- {id:'ipkeden',t:'IP-кеден',ic:'🛂',c:'#FF8A78',kind:'Сюжет · жаңа',blocks:'16',isNew:1,
+ {id:'tun2347',t:'23:47',ic:'🌙',c:'#F2E3A8',kind:'Триллер · жаңа',blocks:'17',wide:1,
+  d:'Телефоныңды біреу бұзып жатыр. Қоңырауға жауап бер, жалған хабарды таны, шифрды аш, төрт күдіктінің ішінен «Түнді» тап. Барлық кейіпкер сөйлейді.',
+  read(){const p=R('tun-2347-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length;if(!n)return null;
+   return {pts:st*25+(p.end?50:0),pct:(n+(p.end?1:0))/7,line:'★ <b>'+st+'</b>/18 · бөлім: <b>'+n+'</b>/6'+(p.end?' · финал ✓':''),sum:{stars:st,parts:n,end:p.end?1:0}}}},
+ {id:'ipkeden',t:'IP-кеден',ic:'🛂',c:'#FF8A78',kind:'Сюжет',blocks:'16',wide:1,
   d:'Желі шекарасындағы инспектор: құрылғылардың паспортын тексер, жалған IP-ді ұста, Спуферді тап. 7 ауысым, радар, тұрақ, тергеу. Кейіпкерлер қазақша сөйлейді.',
   read(){const p=R('ip-keden-v1');if(!p)return null;const dn=Object.keys(p.day||{}).length,st=sum(p.day),op=sum(p.op);if(!dn&&!op&&!p.best)return null;
    return {pts:st*20+op*10+Math.round((p.best||0)/10),pct:dn/7,line:'★ <b>'+st+'</b>/21 · ауысым: <b>'+dn+'</b>/7',sum:{stars:st,days:dn,ops:op,best:p.best||0}}}},
