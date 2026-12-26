@@ -4,7 +4,11 @@
 const R=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
 const GAMES=[
- {id:'tun2347',t:'23:47',ic:'🌙',c:'#F2E3A8',kind:'Триллер · жаңа',blocks:'17',wide:1,
+ {id:'arhiv9',t:'Архив №9',ic:'🕯️',c:'#FFB13D',kind:'3D хоррор · жаңа',blocks:'9',wide:1,
+  d:'Қараусыз интернат, ескі терминал және базада жоқ 41-ші бала. Нағыз SQL сұраныстарымен жарық қос, есік жап, оның есімін тап. Құлаққаппен ойна.',
+  read(){const p=R('arhiv9-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length;if(!n)return null;
+   return {pts:st*30+(p.end?60:0),pct:n/6,line:'★ <b>'+st+'</b>/18 · бөлме: <b>'+n+'</b>/6'+(p.end?' · соңы ✓':''),sum:{stars:st,rooms:n,end:p.end?1:0}}}},
+ {id:'tun2347',t:'23:47',ic:'🌙',c:'#F2E3A8',kind:'Триллер',blocks:'17',wide:1,
   d:'Телефоныңды біреу бұзып жатыр. Қоңырауға жауап бер, жалған хабарды таны, шифрды аш, төрт күдіктінің ішінен «Түнді» тап. Барлық кейіпкер сөйлейді.',
   read(){const p=R('tun-2347-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length;if(!n)return null;
    return {pts:st*25+(p.end?50:0),pct:(n+(p.end?1:0))/7,line:'★ <b>'+st+'</b>/18 · бөлім: <b>'+n+'</b>/6'+(p.end?' · финал ✓':''),sum:{stars:st,parts:n,end:p.end?1:0}}}},
