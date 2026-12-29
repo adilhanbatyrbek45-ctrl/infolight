@@ -4,7 +4,11 @@
 const R=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
 const GAMES=[
- {id:'arhiv9',t:'Архив №9',ic:'🕯️',c:'#FFB13D',kind:'3D хоррор · жаңа',blocks:'9',wide:1,
+ {id:'akademia',t:'Код академиясы',ic:'🐍',c:'#FFC46B',kind:'3D оқиға · жаңа',blocks:'3–8',wide:1,
+  d:'Хат 365 түн кешігіп жетті. Python тілінде арбау айтып, сиқырлы қамалдың алты залын аш, неге таң атпайтынын біл. Кодың шынымен орындалады, кейіпкерлер қазақша сөйлейді.',
+  read(){const p=R('akademia-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length,b=Object.values(p.best||{}),d=b.length?Math.max(...b):0;if(!n&&!b.length)return null;const e=p.end&&p.end.return?1:0;
+   return {pts:st*30+b.reduce((a,x)=>a+x*3,0)+(e?60:0),pct:(n+e)/7,line:'★ <b>'+st+'</b>/18 · тарау: <b>'+n+'</b>/6'+(e?' · таң атты ✓':''),sum:{stars:st,ch:n,end:e,duel:d}}}},
+ {id:'arhiv9',t:'Архив №9',ic:'🕯️',c:'#FFB13D',kind:'3D хоррор',blocks:'9',wide:1,
   d:'Қараусыз интернат, ескі терминал және базада жоқ 41-ші бала. Нағыз SQL сұраныстарымен жарық қос, есік жап, оның есімін тап. Құлаққаппен ойна.',
   read(){const p=R('arhiv9-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length;if(!n)return null;
    return {pts:st*30+(p.end?60:0),pct:n/6,line:'★ <b>'+st+'</b>/18 · бөлме: <b>'+n+'</b>/6'+(p.end?' · соңы ✓':''),sum:{stars:st,rooms:n,end:p.end?1:0}}}},
