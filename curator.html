@@ -18,6 +18,7 @@ textarea{width:100%;min-height:120px;background:rgba(0,0,0,.25);border:1px solid
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:16px 0}
 .kpi{padding:14px}.kpi b{display:block;font:800 28px var(--mono);color:var(--amber)}.kpi span{color:var(--mist);font-size:13px}
 .err{color:var(--coral);font-size:13px;margin-top:8px}
+.rr{display:grid;grid-template-columns:92px 1fr 54px;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rr b{font:800 17px var(--disp)}.rr em{font:800 20px var(--mono);font-style:normal;text-align:right;color:var(--ice)}.rr small{grid-column:2/-1;color:var(--mist);font-size:13px}.rb{height:12px;border-radius:6px;background:rgba(227,243,240,.08);overflow:hidden}.rb i{display:block;height:100%;border-radius:6px}
 </style>
 </head>
 <body>
@@ -30,10 +31,11 @@ textarea{width:100%;min-height:120px;background:rgba(0,0,0,.25);border:1px solid
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary sm" id="add">Қосу</button><button class="btn sm" id="csv">CSV жүктеу</button><button class="btn sm" id="clr">Тазалау</button></div>
     <div class="err" id="err"></div>
   </div>
+  <div class="card" id="rus" style="padding:18px;margin-top:16px" hidden></div>
   <div class="kpis" id="kpi"></div>
   <div class="card wrapt"><table class="tbl" id="tbl"></table></div>
 </main>
-<script src="assets/il.js?v=5"></script>
+<script src="assets/il.js?v=6"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -45,7 +47,7 @@ const COLS=[['n','Аты',r=>r.n],['g','Сынып',r=>r.g],['r','Дәреже',
  ['ls','⚡ ★ /120',r=>gv(r,'logika','stars')],['ll','⚡ тапсырма /40',r=>gv(r,'logika','lv')],
  ['ps','🖥️ ★',r=>gv(r,'pc','stars')],['pr','🖥️ жөндеу',r=>gv(r,'pc','rep')],
  ['al','🧵 тапсырыс /36',r=>gv(r,'atelier','lv')],['ab','🧵 баг',r=>gv(r,'atelier','bug')],['ae','🧵 емтихан /25',r=>gv(r,'atelier','ex')],
- ['ks','🐍 ★ /18',r=>gv(r,'akademia','stars')],['kc','🐍 тарау /6',r=>gv(r,'akademia','ch')],['kd','🐍 дуэль /10',r=>gv(r,'akademia','duel')],['kw','🐫 жеңіс',r=>gv(r,'algoritm','wins')],['db','🏃 үздік',r=>gv(r,'dalarun','best')],['is','🛂 ★ /21',r=>gv(r,'ipkeden','stars')],['id','🛂 ауысым /7',r=>gv(r,'ipkeden','days')],['ib','🛂 рекорд',r=>gv(r,'ipkeden','best')],['as','🕯️ ★ /18',r=>gv(r,'arhiv9','stars')],['ae','🕯️ соңы',r=>gv(r,'arhiv9','end')],['ts','🌙 ★ /18',r=>gv(r,'tun2347','stars')],['te','🌙 финал',r=>gv(r,'tun2347','end')],['d','Күні',r=>r.d]];
+ ['kr','🐍 ру',r=>{const k=gv(r,'akademia','ru');return k===''||k==null?'':IL.RU[k]}],['kw2','🐍 апта ұпайы',r=>gv(r,'akademia','w')===IL.week()?gv(r,'akademia','wp'):(gv(r,'akademia','ru')===''||gv(r,'akademia','ru')==null?'':0)],['kp','🐍 ру ұпайы',r=>gv(r,'akademia','pt')],['ks','🐍 ★ /18',r=>gv(r,'akademia','stars')],['kc','🐍 тарау /6',r=>gv(r,'akademia','ch')],['kd','🐍 дуэль /10',r=>gv(r,'akademia','duel')],['kw','🐫 жеңіс',r=>gv(r,'algoritm','wins')],['db','🏃 үздік',r=>gv(r,'dalarun','best')],['is','🛂 ★ /21',r=>gv(r,'ipkeden','stars')],['id','🛂 ауысым /7',r=>gv(r,'ipkeden','days')],['ib','🛂 рекорд',r=>gv(r,'ipkeden','best')],['as','🕯️ ★ /18',r=>gv(r,'arhiv9','stars')],['ae','🕯️ соңы',r=>gv(r,'arhiv9','end')],['ts','🌙 ★ /18',r=>gv(r,'tun2347','stars')],['te','🌙 финал',r=>gv(r,'tun2347','end')],['d','Күні',r=>r.d]];
 let sk='pts',sd=-1;
 function draw(){
   const val=(r,k)=>{const c=COLS.find(c=>c[0]===k);const v=c[2](r);return v===''||v==null?-1:v};
@@ -55,6 +57,14 @@ function draw(){
   const n=R.length,avg=f=>n?Math.round(R.reduce((a,r)=>a+(+f(r)||0),0)/n*10)/10:0,cnt=g=>R.filter(r=>r.gs&&r.gs[g]).length;
   $('#kpi').innerHTML=[[n,'оқушы'],[avg(r=>r.pts),'орташа ұпай']].concat(IL.GAMES.map(g=>[cnt(g.id)+'/'+n,g.ic+' '+g.t+' ойнады'])).map(([v,l])=>`<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join('');
 }
+/* Код академиясы: төрт рудың апталық жарысы */
+function rus(){
+  const W=IL.week(),C=['#e8a93a','#8fd3ff','#e2574c','#38c9b5'],B=[0,1,2,3].map(k=>{const m=R.filter(r=>gv(r,'akademia','ru')===k).map(r=>({n:r.n||'Аты жоқ',p:gv(r,'akademia','w')===W?+gv(r,'akademia','wp')||0:0})).sort((a,b)=>b.p-a.p);const s=m.reduce((a,x)=>a+x.p,0);return{k,m,s,a:m.length?Math.round(s/m.length):0}});
+  const n=B.reduce((a,b)=>a+b.m.length,0),e=$('#rus');e.hidden=!n;if(!n)return;const mx=Math.max(1,...B.map(b=>b.a));
+  e.innerHTML='<h3 style="margin:0 0 4px">Код академиясы: ру жарысы, осы апта</h3><p class="sub" style="margin:0 0 12px">Ру бір оқушыға шаққандағы ұпаймен салыстырылады: оқушысы аз ру ұтылып қалмайды. Кодтар жаңарған сайын есеп те жаңарады.</p>'+B.slice().sort((a,b)=>b.a-a.a).map(b=>`<div class="rr"><b style="color:${C[b.k]}">${IL.RU[b.k]}</b><span class="rb"><i style="width:${Math.max(2,b.a/mx*100)}%;background:${C[b.k]}"></i></span><em>${b.a}</em><small>${b.m.length} оқушы, барлығы ${b.s}${b.m[0]&&b.m[0].p?', үздік: '+esc(b.m[0].n)+' '+b.m[0].p:''}</small></div>`).join('')+'<button class="btn primary sm" id="rcode" style="margin-top:10px">Сынып кодын көшіру</button><div class="err" id="rmsg" style="color:var(--mint)"></div>';
+  $('#rcode').onclick=()=>{const c='RU1.'+btoa(JSON.stringify({w:W,b:B.map(b=>b.a),n}));const ok=()=>$('#rmsg').textContent='Көшірілді. Оқушыларға жібер: олар оны ойындағы ру тостағандарына енгізеді, сонда сыныптың нақты есебі көрінеді.';(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(ok,()=>{$('#rmsg').textContent=c})};
+}
+const draw0=draw;draw=function(){draw0();rus()};
 $('#add').onclick=()=>{const bad=[];$('#codes').value.split(/\s+/).filter(Boolean).forEach(c=>{try{const d=IL.parse(c);const i=R.findIndex(r=>r.n===d.n&&r.g===d.g);if(i>=0)R[i]=d;else R.push(d)}catch(e){bad.push(c.slice(0,14)+'…')}});$('#err').textContent=bad.length?'Оқылмаған кодтар: '+bad.join(', '):'';$('#codes').value='';save();draw()};
 $('#clr').onclick=()=>{if(confirm('Тізімді тазалау?')){R=[];save();draw()}};
 $('#csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const csv='﻿'+COLS.map(c=>q(c[1])).join(',')+'\n'+R.map(r=>COLS.map(c=>q(c[2](r))).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='infolight-synyp.csv';a.click()};
