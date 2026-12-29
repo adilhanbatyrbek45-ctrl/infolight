@@ -14,7 +14,7 @@ export {castFx};
 /* тарау қаңқасы: қателерді санап, жұлдыз береді */
 let errs=0;export const addErr=n=>errs+=n;const T1=async(f,t,i,n)=>{hud.prog(i,n);t.n=(i+1)+' / '+n;const e=await tk(f,t);errs+=e;return e};
 const scrolls=(ch,list)=>{list.forEach(([x,z,y],i)=>{const id=(ch-1)*3+i;if(S.th[id])return;const m=new T.Mesh(new T.OctahedronGeometry(.17,0),new T.MeshBasicMaterial({color:C('#6fdcff').multiplyScalar(1.7)}));const gy=(W.room.ground?W.room.ground(x,z,y||0):0)+1;m.position.set(x,gy,z);W.room.g.add(m);let t=0;addTick(dt=>{if(!m.parent)return;m.rotation.y+=dt*2;m.position.y=gy+Math.sin(W.time*2+i)*.12;t+=dt;if(t>.12){t=0;burst(m.position,'#6fdcff',1,.5,{g:-.6,life:.9})}});addSpot({x,z,r:1.5,auto:1,fn:async()=>{m.removeFromParent();S.th[id]=1;save();AU.fx('page');burst(m.position,'#6fdcff',30,2.5);await modal(thCard(id,'<p class="mut">Арбау дәптеріне жазылды</p>')+'<button class="bt" data-v="1">Жақсы</button>')}})})};
-const until=o=>G(new Promise(r=>{const s={...o,fn:()=>{dropSpot(s);r()}};addSpot(s);guide.to(o.x,o.z,o.y||1.6)}));
+const until=o=>G(new Promise(r=>{const s={...o,fn:()=>{dropSpot(s);r()}};addSpot(s);guide.to(o.x,o.z,o.y||1.6);/* камера нысанға қарап тұрсын */const P=W.player.o.position;if(!W.cine)W.CAM.yaw=Math.atan2(P.x-o.x,P.z-o.z)}));
 const done=async(k)=>{const s=errs<=2?3:errs<=6?2:1;const f=!S.ch[k];S.ch[k]=Math.max(S.ch[k]||0,s);save();AU.fx('win');K.close();return{s,f}};
 const begin=async(k)=>{errs=0;const c=R.CH[k-1];hud.title(NM[k-1],c[2]);AU.fx('door');chap((k+2)+'-апта',NM[k-1],SB[k-1],c[2])};
 /* ======================= 1. ҚАЗАН БӨЛМЕСІ ======================= */
