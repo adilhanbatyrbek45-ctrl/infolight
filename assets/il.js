@@ -3,11 +3,14 @@
 'use strict';
 const R=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const sum=o=>Object.values(o||{}).reduce((a,b)=>a+(+b||0),0);
+const RU=['Бүркіт','Барыс','Тұлпар','Көкбөрі'];
+/* ISO апта: Код академиясымен бірдей */
+const week=()=>{const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7+3);const y=t.getUTCFullYear(),f=new Date(Date.UTC(y,0,4));return y+'-W'+String(1+Math.round(((t-f)/864e5-3+(f.getUTCDay()+6)%7)/7)).padStart(2,'0')};
 const GAMES=[
  {id:'akademia',t:'Код академиясы',ic:'🐍',c:'#FFC46B',kind:'3D оқиға · жаңа',blocks:'3–8',wide:1,
-  d:'Хат 365 түн кешігіп жетті. Python тілінде арбау айтып, сиқырлы қамалдың алты залын аш, неге таң атпайтынын біл. Кодың шынымен орындалады, кейіпкерлер қазақша сөйлейді.',
+  d:'Хат 365 түн кешігіп жетті. Рух рәсімінен өтіп, төрт рудың біріне қосыл, Python тілінде арбау айт, неге таң атпайтынын біл. Кодың шынымен орындалады, кейіпкерлер қазақша сөйлейді.',
   read(){const p=R('akademia-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length,b=Object.values(p.best||{}),d=b.length?Math.max(...b):0;if(!n&&!b.length)return null;const e=p.end&&p.end.return?1:0;
-   return {pts:st*30+b.reduce((a,x)=>a+x*3,0)+(e?60:0),pct:(n+e)/7,line:'★ <b>'+st+'</b>/18 · тарау: <b>'+n+'</b>/6'+(e?' · таң атты ✓':''),sum:{stars:st,ch:n,end:e,duel:d}}}},
+   return {pts:st*30+b.reduce((a,x)=>a+x*3,0)+(e?60:0),pct:(n+e)/7,line:'★ <b>'+st+'</b>/18 · тарау: <b>'+n+'</b>/6'+(p.ru!=null&&p.cer?' · '+RU[p.ru]+' руы: <b>'+(p.pt||0)+'</b>':''),sum:{stars:st,ch:n,end:e,duel:d,ru:p.ru!=null&&p.cer?p.ru:null,pt:p.pt||0,w:(p.wk||{}).k||'',wp:(p.wk||{}).p||0}}}},
  {id:'arhiv9',t:'Архив №9',ic:'🕯️',c:'#FFB13D',kind:'3D хоррор',blocks:'9',wide:1,
   d:'Қараусыз интернат, ескі терминал және базада жоқ 41-ші бала. Нағыз SQL сұраныстарымен жарық қос, есік жап, оның есімін тап. Құлаққаппен ойна.',
   read(){const p=R('arhiv9-v1');if(!p)return null;const st=sum(p.ch),n=Object.keys(p.ch||{}).length;if(!n)return null;
@@ -63,5 +66,5 @@ function code(){
   return 'IL1.'+b64(JSON.stringify({n:a.profile.name||'',g:a.profile.group||'',pts:a.pts,r:a.rank,gs,d:d.toISOString().slice(0,10)}));
 }
 function parse(c){c=c.trim();if(!c.startsWith('IL1.'))throw new Error('format');return JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))}
-window.IL={GAMES,RANKS,readAll,profile,saveProfile,code,parse};
+window.IL={RU,week,GAMES,RANKS,readAll,profile,saveProfile,code,parse};
 })();
