@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Код академиясы: Таң атпаған түн | InfoLight</title>
+<meta name="description" content="Python тілінде арбау айтатын сиқырлы қамал туралы 3D ойын: алты зал, қазақша дауыс, ҰБТ информатикасының 3–8 апталары.">
+<meta property="og:title" content="Код академиясы: Таң атпаған түн">
+<meta property="og:description" content="Хат саған 365 түн кешігіп жетті. Python-мен арбап, қамалда неге таң атпайтынын біл.">
+<meta property="og:image" content="https://adilhanbatyrbek45-ctrl.github.io/infolight/games/akademia/cover.webp">
+<meta name="theme-color" content="#0B1733">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="game"></div>
+<main id="menu"></main>
+<div id="hud">
+  <button id="pause" aria-label="Кідіріс"><span></span><span></span></button>
+  <div id="where"></div>
+  <div id="prog"></div>
+</div>
+<div id="duel"></div>
+<div id="goal"></div>
+<div id="chap"></div>
+<button id="act"></button>
+<div id="joy" aria-hidden="true"><i></i></div>
+<button id="cast" aria-label="Арбау"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39 27 21M34 5v8M34 21v8M22 17h8M38 17h8M40 11l-3 3M28 11l3 3M40 23l-3-3"/></svg></button>
+<section id="task" hidden></section>
+<div id="sub" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<div id="modal" hidden></div>
+<div id="black"></div>
+<div id="load"><p>Код академиясы</p><b><i></i></b></div>
+<script src="lines.js?v=1"></script>
+<script src="quiz.js?v=1"></script>
+<script src="voice.js?v=1"></script>
+<script type="module" src="game.js?v=1"></script>
+<script src="../../assets/il-bar.js?v=2" data-game="akademia" data-pos="bl"></script>
+</body>
+</html>
