@@ -2,11 +2,20 @@
 import {W,V,C,clamp,screen,spark,shot} from './world.js';import * as AU from './audio.js';import {codeBox,esc,hl,PN} from './tasks.js';import {RU,emblem} from './rooms.js';import {cv} from './world.js';
 export const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 /* ---- сақтау ---- */
-const KEY='akademia-v1';export const S=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}return Object.assign({ru:null,ch:{},th:{},end:{},best:{},intro:0,ded:0,set:{}},o)})();
+const KEY='akademia-v1';const ZERO=()=>({ru:null,ch:{},th:{},end:{},best:{},intro:0,ded:0,cer:0,pt:0,rv:0,wk:{k:'',p:0},day:{d:''},dn:{},er:0,met:{},lb:0,cls:null});export const S=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}return Object.assign({...ZERO(),set:{}},o)})();
 export const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-export const wipe=()=>{const k=S.set;for(const q in S)delete S[q];Object.assign(S,{ru:null,ch:{},th:{},end:{},best:{},intro:0,ded:0,set:k});save()};
+export const wipe=()=>{const k=S.set;for(const q in S)delete S[q];Object.assign(S,{...ZERO(),set:k});save()};
 export const prof=()=>{try{return JSON.parse(localStorage.getItem('infolight-v1')||'{}')||{}}catch(e){return{}}};
 export const stars=()=>Object.values(S.ch).reduce((a,b)=>a+(+b||0),0);
+/* ---- ру ұпайы ---- */
+export const wkey=()=>{const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7+3);const y=t.getUTCFullYear(),f=new Date(Date.UTC(y,0,4));return y+'-W'+String(1+Math.round(((t-f)/864e5-3+(f.getUTCDay()+6)%7)/7)).padStart(2,'0')};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+export const dayN=(k,n=0)=>{if(S.day.d!==today())S.day={d:today()};if(n){S.day[k]=(S.day[k]||0)+n;save()}return S.day[k]||0};
+export function addPt(n){if(S.ru==null||!n)return;const w=wkey();if(!S.wk||S.wk.k!==w)S.wk={k:w,p:0};S.pt=(S.pt||0)+n;S.wk.p+=n;save();badge(n)}
+export function badge(n){const b=document.querySelector('#ru');if(!b)return;if(S.ru==null){b.className='';return}b.style.setProperty('--c',RU[S.ru][1]);if(b.dataset.k!==String(S.ru)){b.dataset.k=S.ru;b.innerHTML=`<img src="${ruImg(S.ru)}" alt="${RU[S.ru][0]} руы"><b></b><em></em>`}b.className='on';b.querySelector('b').textContent=S.pt||0;if(n){const e=b.querySelector('em');e.textContent='+'+n;e.className='';void e.offsetWidth;e.className='go'}}
+export const rival=()=>((S.ru||0)+2)%4;
+/* төрт рудың есебі: сынып коды болса соныкі, әйтпесе қамалдағы ойын */
+export const standing=()=>{if(S.cls&&S.cls.w===wkey())return{b:S.cls.b.slice(),cls:1,n:S.cls.n};const c=Object.keys(S.ch).length,B=c*56,b=[0,1,2,3].map(k=>Math.round(B*[.9,.84,.88,.8][k])+[9,6,12,4][k]*(c?1:0));if(S.ru!=null){b[S.ru]=S.pt||0;b[rival()]=B+(S.rv||0)}return{b}};
 /* ---- үзуге болатын сценарий ---- */
 let tok=0;export const cut=()=>{tok++;AU.hush();sub(null);};export const G=p=>{const my=tok;return new Promise((r,j)=>Promise.resolve(p).then(v=>{if(my===tok)r(v)},e=>{if(my===tok)j(e)}))};
 export const wait=ms=>G(new Promise(r=>setTimeout(r,window.FAST?ms/30:ms)));
@@ -19,7 +28,7 @@ export const bark=async id=>{const L=VO[id];sub(L[0],L[1]);const b=SB();b.classL
 export const skipLine=()=>{if(skip){AU.fx('click');const f=skip;skip=null;f();return true}return false};
 /* ---- терезе ---- */
 let mdl=null;export const modalOn=()=>!!mdl;
-export function modal(html,cls='',o={}){const m=$('#modal');W.ui=true;m.innerHTML=`<div class="card ${cls}" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;requestAnimationFrame(()=>m.classList.add('on'));const f=$('[autofocus],.bt,input',m);f&&f.focus({preventScroll:true});mdl=o;return new Promise(r=>{mdl.r=v=>{if(mdl!==o)return;mdl=null;m.classList.remove('on');if(!PN.open)W.ui=false;setTimeout(()=>{if(!mdl){m.hidden=true;m.innerHTML=''}},260);r(v)};$$('[data-v]',m).forEach(b=>b.onclick=()=>{AU.fx('click');mdl&&mdl.r&&mdl.r(b.dataset.v)});o.init&&o.init(m,v=>mdl&&mdl.r&&mdl.r(v))})}
+export function modal(html,cls='',o={}){const m=$('#modal');W.ui=true;m.innerHTML=`<div class="card ${cls}" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;requestAnimationFrame(()=>m.classList.add('on'));const f=$('[autofocus]',m)||$('.bt',m)||$('input',m);f&&f.focus({preventScroll:true});mdl=o;return new Promise(r=>{mdl.r=v=>{if(mdl!==o)return;mdl=null;m.classList.remove('on');if(!PN.open)W.ui=false;setTimeout(()=>{if(!mdl){m.hidden=true;m.innerHTML=''}},260);r(v)};$$('[data-v]',m).forEach(b=>b.onclick=()=>{AU.fx('click');mdl&&mdl.r&&mdl.r(b.dataset.v)});o.init&&o.init(m,v=>mdl&&mdl.r&&mdl.r(v))})}
 export const shut=v=>{if(mdl&&mdl.r)mdl.r(v)};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(mdl){if(mdl.esc!==false)shut('esc')}else hud.onpause&&hud.onpause()}else if((e.code==='Space'||e.key==='Enter')&&!mdl&&!PN.open){if(skipLine()){e.preventDefault();return}if(act&&!W.ui&&!W.cine){e.preventDefault();act.fn()}}else if(e.code==='KeyE'&&!mdl&&!PN.open&&act&&!W.cine)act.fn();else if(e.code==='KeyF'&&!mdl&&!PN.open)hud.oncast&&hud.oncast()});
 /* ---- HUD ---- */
@@ -27,6 +36,7 @@ export const hud={onpause:null,oncast:null,show(v){document.body.classList.toggl
   prog(i,n){$('#prog').innerHTML=n?Array.from({length:n},(_,k)=>`<i class="${k<i?'y':k===i?'c':''}"></i>`).join(''):''}};
 export async function toast(t,ms=2600){const h=$('#toast');h.innerHTML=t;h.classList.add('on');clearTimeout(h.t);h.t=setTimeout(()=>h.classList.remove('on'),ms)}
 /* ---- жақындағанда шығатын әрекет ---- */
+export const spotsAll=()=>pts;
 let pts=[],act=null;export const spots=l=>{pts=l||[];act=null;$('#act').classList.remove('on')};export const addSpot=s=>pts.push(s);export const dropSpot=s=>{pts=pts.filter(q=>q!==s);if(act===s){act=null;$('#act').classList.remove('on')}};
 export function near(){const b=$('#act');if(!W.player||W.cine||W.ui||mdl){if(act){act=null;b.classList.remove('on')}return}const p=W.player.o.position;let m=null,md=1e9;for(const s of pts){const d=Math.hypot(p.x-s.x,p.z-s.z);if(d<(s.r||2)&&d<md){if(s.auto){dropSpot(s);s.fn();return}m=s;md=d}}if(m!==act){act=m;if(m){const l=typeof m.label==='function'?m.label():m.label;b.innerHTML=`<kbd>E</kbd><span>${l}</span>`;b.classList.add('on');AU.fx('hover')}else b.classList.remove('on')}}
 /* ---- Ұшқын: жол көрсететін от ---- */

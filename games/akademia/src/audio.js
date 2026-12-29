@@ -3,7 +3,7 @@ let X=null,mg,sg,vg,rv,buf=null,cur=null,want=null,vs=null;const MB={},VB={};
 export const opt={music:true,sfx:true,voice:true};
 const LEN={main:57.6,halls:49.655,mystery:58.182,duel:38.4,dawn:0},VOL={main:.62,halls:.42,mystery:.6,duel:.5,dawn:.75};
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});let BASE='';
-export function setup(b){BASE=b;get(b+'voice.bin?v=1').then(a=>buf=a).catch(()=>{})}
+export function setup(b){BASE=b;get(b+'voice.bin?v=2').then(a=>buf=a).catch(()=>{})}
 export function boot(){if(X){if(X.state==='suspended')X.resume();return}try{X=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}const c=X.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.connect(X.destination);mg=X.createGain();sg=X.createGain();vg=X.createGain();mg.gain.value=opt.music?1:0;sg.gain.value=opt.sfx?.8:0;vg.gain.value=opt.voice?1.15:0;mg.connect(c);sg.connect(c);vg.connect(c);
   const n=X.sampleRate*2.6|0,b=X.createBuffer(2,n,X.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.8)}rv=X.createConvolver();rv.buffer=b;const w=X.createGain();w.gain.value=.5;rv.connect(w);w.connect(sg);const vv=X.createGain();vv.gain.value=.13;vg.connect(vv);vv.connect(rv);if(want)music(want)}
 document.addEventListener('visibilitychange',()=>{if(X)document.hidden?X.suspend():X.resume()});
